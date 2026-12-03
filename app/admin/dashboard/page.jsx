@@ -433,7 +433,16 @@ export default function Dashboard() {
                         <div style={{ display:'flex', justifyContent:'space-between', marginBottom:10 }}>
                           <div>
                             <div style={{ fontWeight:700, fontSize:15, color:'#1f2937' }}>{sub.name}</div>
-                            <div style={{ fontSize:12, color:'#6b7280' }}>📱 {sub.phone}</div>
+                            <div style={{ fontSize:12, color:'#6b7280' }}>📱 {sub.phone || '—'}</div>
+                            {/* Email yahan pehle nahi thi — registration
+                                card par thi, submission card par chhoot
+                                gayi thi. Banda pehchanne ke liye email
+                                hi sabse pakki cheez hai: naam do logon
+                                ke ek jaise ho sakte hain, phone number
+                                har jagah ek format mein nahi hota. */}
+                            <div style={{ fontSize:11, color:'#9ca3af', wordBreak:'break-all' }}>
+                              ✉️ {sub.email || '—'}
+                            </div>
                           </div>
                           <div style={{ textAlign:'right' }}>
                             <span style={{ fontSize:12, padding:'4px 10px', borderRadius:20, fontWeight:700, background:'#dbeafe', color:'#1e40af', display:'block', marginBottom:4 }}>
