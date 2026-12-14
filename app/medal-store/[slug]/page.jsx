@@ -151,16 +151,33 @@ export default function MedalDetail() {
               {added ? "✓ Added to cart" : "Add to cart"}
             </button>
 
+            {/* Ye medal doosri jagah rakha hai. Baat yahan khulkar
+                likhni zaroori hai — faisla yahin hota hai, aur
+                checkout par jaakar pata chalna sabse bura hai. */}
+            {m.shipsAlone && (
+              <div className="ms-alone-box">
+                <strong>📦 This one ships on its own.</strong><br />
+                It is kept at a different place from our other medals, so it
+                cannot go in the same parcel. You can still buy as many of this
+                medal as you like — just order it separately from the rest.
+              </div>
+            )}
+
             {/* Chhoot ki poori seedhi — cart mein jo pehle se pada
                 hai use bhi ginkar, warna banda do jagah hisaab
                 lagata rehta hai. Koi jhootha "hurry up" nahi. */}
             {/* Ginti cart ki asli haalat se — "you are here" wahin
                 dikhna chahiye jahan banda sach mein khada hai, us
-                jagah nahi jahan tap karne ke baad pahunchega. */}
+                jagah nahi jahan tap karne ke baad pahunchega.
+
+                Par jo medal akela jaata hai, uske liye cart ki ginti
+                bematlab hai — wo cart usme ja hi nahi sakta. Wahan
+                isi medal ki apni ginti dikhti hai. */}
             <SavingsLadder
-              qty={cartCount}
+              qty={m.shipsAlone ? qty : cartCount}
               per={per}
-              discount={per * Math.max(0, cartCount - 1)}
+              discount={per * Math.max(0, (m.shipsAlone ? qty : cartCount) - 1)}
+              solo={!!m.shipsAlone}
               compact
             />
 

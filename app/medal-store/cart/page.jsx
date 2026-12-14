@@ -56,11 +56,26 @@ export default function CartPage() {
      tab tak chalta hai jab tak taaza nahi aata */
   const fresh = items.map((it) => {
     const m = byslug.get(it.slug);
-    return { ...it, price: m ? m.price : it.price, maxQty: m ? m.maxQty : it.qty, left: m ? m.left : null };
+    return {
+      ...it,
+      price:  m ? m.price  : it.price,
+      maxQty: m ? m.maxQty : it.qty,
+      left:   m ? m.left   : null,
+      /* Flag hamesha server wali list se — admin kal hi ise badal
+         sakta hai, aur cart purana pada hota hai */
+      shipsAlone: m ? !!m.shipsAlone : !!it.shipsAlone,
+    };
   });
 
   const money = priceCart(fresh, settings);
   const per = nextSaving(settings);
+
+  /* Mila-jula cart. cartAdd ab aisa hone hi nahi deta, par jo cart
+     is badlav se PEHLE browser mein pada reh gaya, usme ho sakta
+     hai. Checkout par server mana kar dega, isliye yahin saaf
+     bata kar nikalne ka ek button de dete hain. */
+  const aloneLines  = fresh.filter((f) => f.shipsAlone);
+  const mixedUp     = aloneLines.length > 0 && fresh.length > 1;
 
   if (count === 0) {
     return (
@@ -137,8 +152,39 @@ export default function CartPage() {
           ))}
         </div>
 
+        {/* ── Mila-jula cart ──
+            Saaf batao kya dikkat hai aur ek tap mein nikalne do.
+            "Error" dikha kar bande ko khud sulajhane chhod dena
+            sabse buri baat hoti. */}
+        {mixedUp && (
+          <div className="ms-warn">
+            <div style={{ fontWeight: 800, marginBottom: 5 }}>
+              {aloneLines.map((a) => a.name).join(", ")}{" "}
+              {aloneLines.length === 1 ? "has" : "have"} to be ordered separately
+            </div>
+            <div style={{ lineHeight: 1.65 }}>
+              {aloneLines.length === 1 ? "It is" : "They are"} kept at a different
+              place, so {aloneLines.length === 1 ? "it cannot" : "they cannot"} go in
+              the same parcel as the rest. Please order{" "}
+              {aloneLines.length === 1 ? "it" : "them"} on {aloneLines.length === 1 ? "its" : "their"} own.
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 9, marginTop: 12 }}>
+              <button
+                className="ms-warn-b"
+                onClick={() => fresh.forEach((f) => { if (!f.shipsAlone) cartRemove(f.slug); })}>
+                Keep only {aloneLines.length === 1 ? aloneLines[0].name : "those"}
+              </button>
+              <button
+                className="ms-warn-b"
+                onClick={() => aloneLines.forEach((a) => cartRemove(a.slug))}>
+                Remove {aloneLines.length === 1 ? "it" : "them"} and keep the rest
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* ── Kitni chhoot mili, aur aage kitni milegi ── */}
-        <SavingsLadder qty={money.totalQty} per={per} discount={money.discount} />
+        {!mixedUp && <SavingsLadder qty={money.totalQty} per={per} discount={money.discount} />}
 
         {/* ── Paisa ── */}
         <div className="ms-box" style={{ marginTop: 14 }}>
@@ -157,8 +203,9 @@ export default function CartPage() {
           )}
 
           <button onClick={() => router.push("/medal-store/checkout")} className="ms-btn"
+            disabled={mixedUp}
             style={{ marginTop: 18, width: "100%" }}>
-            Checkout · {rupees(money.total)}
+            {mixedUp ? "Please split your cart first" : `Checkout · ${rupees(money.total)}`}
           </button>
         </div>
       </div>

@@ -218,6 +218,10 @@ function MedalCard({ m }) {
           {m.discountPercent > 0 && <span className="ms-off">{m.discountPercent}% off</span>}
         </div>
 
+        {/* Pehle hi bata do ki ye alag jayega — cart mein daalne
+            ke baad "nahi ho sakta" sunna bura lagta hai */}
+        {m.shipsAlone && <div className="ms-alone">📦 Ships on its own</div>}
+
         <button onClick={add}
           className={`ms-add ${added || inCart ? "ms-add-in" : ""}`}>
           {added ? "✓ Added" : inCart ? `In cart (${inCart.qty}) · Add another` : "Add to cart"}

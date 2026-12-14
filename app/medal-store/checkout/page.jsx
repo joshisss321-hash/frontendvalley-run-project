@@ -88,6 +88,14 @@ export default function CheckoutPage() {
       setTimeout(() => router.push("/medal-store/cart"), 2200);
       return;
     }
+
+    /* Doosri jagah rakha medal baaki ke saath mil gaya. Cart page
+       par isko sulajhane ke do button hain, isliye wahin bhej do. */
+    if (r?.code === "SHIPS_ALONE") {
+      setErr(r.message);
+      setTimeout(() => router.push("/medal-store/cart"), 2600);
+      return;
+    }
     setErr(r?.message || "Could not start the payment. Please try again.");
   };
 

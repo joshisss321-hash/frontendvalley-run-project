@@ -324,6 +324,27 @@ export const cartCss = `
   .ms-lad-note { font-size: 11.5px; color: #78716c; text-align: center;
                  margin-top: 11px; }
 
+  /* ── Alag se bhejne wala medal ──
+     Amber, laal nahi: kuch toota nahi hai, bas ek baat jaan leni
+     hai. Laal se lagta hai galti ho gayi. */
+  .ms-warn { background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: 14px;
+             padding: 15px 16px; margin-top: 14px; font-size: 13.2px; color: #78350f; }
+  .ms-warn-b { font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+               background: #fff; color: #78350f; border: 1.5px solid #fcd34d;
+               border-radius: 100px; padding: 9px 15px; transition: all .18s; }
+  .ms-warn-b:hover { background: #78350f; color: #fff; border-color: #78350f; }
+
+  /* Card/detail par chhota nishaan — cart mein daalne se PEHLE
+     pata chal jaaye, baad mein nahi */
+  .ms-alone { display: inline-flex; align-items: center; gap: 5px;
+              font-size: 11px; font-weight: 800; letter-spacing: .2px;
+              color: #92400e; background: #fffbeb; border: 1px solid #fcd34d;
+              border-radius: 100px; padding: 4px 10px; margin-top: 9px; }
+
+  .ms-alone-box { background: #fffbeb; border: 1.5px solid #fcd34d;
+                  border-radius: 13px; padding: 13px 15px; margin-top: 14px;
+                  font-size: 13px; line-height: 1.65; color: #78350f; }
+
   /* Checkout par bachat ka badge — yahan koi suggestion nahi,
      bas ye ki paisa bacha hai */
   .ms-saved { background: #dcfce7; border: 1.5px solid #86efac;

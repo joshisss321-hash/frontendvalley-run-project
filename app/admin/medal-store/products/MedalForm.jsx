@@ -19,7 +19,7 @@ const BLANK = {
   images: [], featuredImage: '',
   price: 0, mrp: '', stock: 0, weightGm: 0, sku: '',
   shippingNote: '', returnNote: '',
-  isPublished: false, sortOrder: 0,
+  isPublished: false, sortOrder: 0, shipsAlone: false,
 };
 
 export default function MedalForm({ medalId }) {
@@ -197,6 +197,22 @@ export default function MedalForm({ medalId }) {
         <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 7, lineHeight: 1.6 }}>
           Even when ticked, it disappears from the shop by itself once stock reaches zero —
           and comes back when you add more.
+        </div>
+
+        {/* ── Alag se bhejne wala medal ── */}
+        <div style={{ borderTop: '1px solid #f3f4f6', marginTop: 16, paddingTop: 16 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>
+            <input type="checkbox" checked={Boolean(f.shipsAlone)}
+              onChange={(e) => set('shipsAlone', e.target.checked)}
+              style={{ width: 17, height: 17, cursor: 'pointer' }} />
+            This medal ships on its own
+          </label>
+          <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 7, lineHeight: 1.6 }}>
+            Tick this when the medal is kept somewhere else and cannot go in the same
+            parcel as the rest. Buyers will not be able to put it in a cart with other
+            medals &mdash; they will have to order it separately. Several copies of
+            this same medal can still go together in one order.
+          </div>
         </div>
 
         <div style={{ marginTop: 14 }}>

@@ -14,7 +14,10 @@ import { rupees } from "@/lib/medalApi";
 
    per = 0 (admin ne chhoot band kar di) to kuch nahi dikhta. */
 
-export default function SavingsLadder({ qty = 0, per = 0, discount = 0, compact = false }) {
+/* solo = ye medal akela hi jaata hai (doosri jagah rakha hai).
+   Tab "mix any events" likhna jhooth hoga, aur "add another medal"
+   ka link bhi bekaar — isi medal ki aur copy hi li ja sakti hain. */
+export default function SavingsLadder({ qty = 0, per = 0, discount = 0, compact = false, solo = false }) {
   if (per <= 0) return null;
 
   /* Chaar kadam dikhte hain, aur banda unke beech mein rehta hai —
@@ -71,7 +74,7 @@ export default function SavingsLadder({ qty = 0, per = 0, discount = 0, compact 
         })}
       </div>
 
-      {!compact && (
+      {!compact && !solo && (
         <Link href="/medal-store" className="ms-lad-link">
           Add another medal →
         </Link>
@@ -79,9 +82,14 @@ export default function SavingsLadder({ qty = 0, per = 0, discount = 0, compact 
 
       {/* Alag event ke medal bhi ek hi ginti mein — ye saaf batana
           zaroori hai, warna log sochte hain ek hi medal ki copy
-          leni padegi */}
+          leni padegi.
+
+          Par jo medal akela jaata hai, uske page par ye likhna
+          jhooth hoga — wahan sirf usi ki copy jud sakti hain. */}
       <div className="ms-lad-note">
-        Mix any events you like — they all count together.
+        {solo
+          ? "Take more than one of this medal and they still count together."
+          : "Mix any events you like — they all count together."}
       </div>
     </div>
   );
