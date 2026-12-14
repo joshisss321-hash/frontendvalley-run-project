@@ -325,6 +325,15 @@ export default function ProfilePage() {
                     <p className="text-sm text-gray-500">
                       {ev.category} · Registered {fmtDate(ev.registeredAt)}
                     </p>
+                    {/* T-shirt li hui ho to size yahan — sabse pehla
+                        sawaal yahi hota hai, aur abhi uska jawab
+                        kahin tha hi nahi. Medal Only par ye line
+                        aati hi nahi, yaani page waisa ka waisa. */}
+                    {ev.tshirtSize && (
+                      <p className="text-sm text-amber-700 font-semibold mt-1">
+                        👕 {ev.packageLabel || "Event T-Shirt"} · Size {ev.tshirtSize}
+                      </p>
+                    )}
                   </div>
 
                   {ev.bibNumber && (

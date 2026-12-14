@@ -81,6 +81,7 @@ export default function EventsPage() {
                   onClick={() => toggleRegStatus(ev)}
                 />
                 <button onClick={() => router.push(`/admin/events/edit/${ev._id}`)} style={{ padding: '5px 12px', borderRadius: '6px', border: '1px solid #e9ecef', background: 'white', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>Edit</button>
+                <button onClick={() => router.push(`/admin/events/packages/${ev._id}`)} style={{ padding: '5px 12px', borderRadius: '6px', border: '1px solid #e9ecef', background: 'white', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>T-Shirt</button>
                 <button onClick={() => handleDelete(ev._id)} style={{ padding: '5px 12px', borderRadius: '6px', border: '1px solid #ffe3e3', background: '#ffe3e3', color: '#c92a2a', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>Delete</button>
               </div>
             </div>

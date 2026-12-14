@@ -268,6 +268,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import Navbar from "../../../components/Navbar";
 import PaymentBox from "../../../components/PaymentBox";
+import PackagePicker from "./PackagePicker";
 import { getSavedReferral } from "../../../components/ReferralCapture";
 import { getAttributionToken } from "@/app/components/AttributionCapture";
 import { userAPI } from "../../../../lib/userApi";
@@ -305,6 +306,15 @@ export default function RegisterPage() {
   const [eventPrice, setEventPrice] = useState(349);
   const [event, setEvent] = useState(null);
 
+  /* ── Package ──
+     `packages` khali rahe (flag band, ya event par kuch set na ho) to
+     niche sab kuch bilkul aaj jaisa chalta hai: picker render hi nahi
+     hota, pkgId Medal Only par rehta hai, aur create-order mein
+     package ke fields jaate hi nahi. */
+  const [packages, setPackages] = useState([]);
+  const [pkgId, setPkgId]       = useState("");
+  const [pkgSize, setPkgSize]   = useState("");
+
   /* ── Coupon / referral ── */
   const [applied, setApplied]         = useState(null);  // { code, discount, finalAmount, message }
   const [couponError, setCouponError] = useState("");
@@ -340,6 +350,13 @@ export default function RegisterPage() {
         if (!data.success) { router.replace("/challenges"); return; }
         if (data.event?.price) setEventPrice(data.event.price);
         setEvent(data.event || null);
+
+        const pk = Array.isArray(data.packages) ? data.packages : [];
+        setPackages(pk);
+        /* Medal Only pehle se chuna hua — wahi default hai aur wahi
+           aaj tak chal raha hai. Koi package na ho to khali rehta
+           hai aur create-order mein kuch extra jaata hi nahi. */
+        if (pk.length) setPkgId(pk[0].id);
 
         /* Challenge page se "Choose 21" dabakar aaye hain to wahi window
            pehle se chuni hui mile — dobara chunwana bekaar ki rukawat hai. */
@@ -403,7 +420,25 @@ export default function RegisterPage() {
     setOrder(null);
   };
 
-  const payable = applied ? applied.finalAmount : eventPrice;
+  /* ── Daam ──
+     Package chuna hi na ho (flag band, ya Medal Only) to niche wali
+     line hu-ba-hu wahi hai jo pehle thi — isliye live raaste par
+     ek paisa bhi nahi badla.
+
+     Kit par alag hisaab isliye chahiye ki coupon SIRF medal wale
+     hisse par lagta hai (server bhi yahi karta hai). `finalAmount`
+     server se medal ke daam par bana hota hai, kit ke daam par
+     nahi, isliye use seedha nahi le sakte. */
+  const chosenPkg = packages.find((p) => p.id === pkgId) || null;
+  const isKit     = !!chosenPkg && chosenPkg.id !== "medal-only";
+
+  const payable = isKit
+    ? Math.max(1, chosenPkg.price - (applied ? applied.discount : 0))
+    : (applied ? applied.finalAmount : eventPrice);
+
+  /* Picker mein bhi yahi dikhta hai, isliye ek hi jagah se */
+  const needsSize = !!chosenPkg?.requiresSize;
+
   const isStreak = event?.challengeType === "streak";
 
   /* Email milane se pehle safai — "Abc@Gmail.com " aur "abc@gmail.com"
@@ -426,7 +461,11 @@ export default function RegisterPage() {
     form.city &&
     form.state &&
     form.category &&
-    form.source;
+    form.source &&
+    /* Size chahiye to size chune bina "Pay" dabana nahi chahiye.
+       Server bhi mana kar deta hai, par wahan tak pahunchne se
+       pehle rok lena behtar hai. */
+    (!needsSize || !!pkgSize);
 
   /* ── Create Razorpay order ── */
   const createOrder = async () => {
@@ -471,6 +510,16 @@ export default function RegisterPage() {
                sakta hai (cookie band, ya koi campaign link nahi) — tab
                registration bilkul waise hi banti hai jaise pehle. */
             attributionToken: attrToken,
+
+            /* Package — sirf tab jab sach mein koi chuna gaya ho.
+               Medal Only par ye dono jaate hi nahi, isliye server
+               par bhi purana raasta hi chalta hai.
+
+               Daam yahan se nahi jaata: server apne DB se khud
+               lagata hai. Upar wala `amount` sirf legacy events ke
+               liye hai aur package hone par server use dekhta tak
+               nahi. */
+            ...(isKit ? { packageId: pkgId, tshirtSize: pkgSize } : {}),
           }),
         }
       );
@@ -483,6 +532,23 @@ export default function RegisterPage() {
         /* Razorpay kholna hi nahi hai — entry ban hi nahi sakti,
            paisa kat jaata aur refund admin ko karna padta. */
         setBlocked({ field: data.field, message: data.message });
+      } else if (
+        data.code === "SIZE_OUT_OF_STOCK" ||
+        data.code === "SIZE_UNAVAILABLE" ||
+        data.code === "PACKAGE_UNAVAILABLE" ||
+        data.code === "PACKAGE_NOT_READY"
+      ) {
+        /* Beech mein size khatam ho gayi (ya admin ne band kar di).
+           Sirf alert dikhana adhoora hai — chip abhi bhi "available"
+           dikha rahi hogi aur banda wahi size dobara dabayega. Taazi
+           list laakar size hata dete hain. */
+        alert(data.message || "That size is no longer available.");
+        setPkgSize("");
+        try {
+          const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/${slug}`);
+          const d = await r.json();
+          if (d.success && Array.isArray(d.packages)) setPackages(d.packages);
+        } catch { /* list purani reh jaaye to bhi server to mana karega hi */ }
       } else {
         alert(data.message || "Order creation failed. Try again.");
       }
@@ -684,10 +750,28 @@ export default function RegisterPage() {
 
             <ul className="space-y-3 text-gray-700 mb-6">
               <li>✔ Premium Metal Medal</li>
+              {/* Kit chuna ho to wo bhi list mein — warna banda
+                  soch sakta hai ki T-shirt alag se aayegi */}
+              {isKit && <li>✔ Premium Event T-Shirt{pkgSize ? ` (size ${pkgSize})` : ""}</li>}
               <li>✔ Digital Certificate</li>
               <li>✔ Free Pan-India Shipping</li>
               <li>✔ Leaderboard Recognition</li>
             </ul>
+
+            {/* ── Package ──
+                Do se kam package hon to ye khud kuch render nahi
+                karta, yaani page bilkul aaj jaisa dikhta hai. */}
+            <PackagePicker
+              packages={packages}
+              value={pkgId}
+              size={pkgSize}
+              onChange={(id, sz) => {
+                setPkgId(id);
+                setPkgSize(sz);
+                /* Package badla to purana order ab galat daam ka hai */
+                setOrder(null);
+              }}
+            />
 
             {/* ── Coupon / referral code ── */}
             <div className="border-t pt-4 mb-4">
@@ -750,12 +834,21 @@ export default function RegisterPage() {
                 <>
                   <div className="flex justify-between text-gray-600 text-sm">
                     <span>Subtotal</span>
-                    <span>₹{applied.originalAmount}</span>
+                    {/* Kit par subtotal kit ka daam hai. `originalAmount`
+                        server se medal ke daam par bana hota hai, isliye
+                        kit par wo galat number dikhata. */}
+                    <span>₹{isKit ? chosenPkg.price : applied.originalAmount}</span>
                   </div>
                   <div className="flex justify-between text-green-600 text-sm font-semibold">
                     <span>Discount</span>
                     <span>− ₹{applied.discount}</span>
                   </div>
+                  {isKit && (
+                    <p className="text-xs text-gray-400 leading-relaxed">
+                      Your code applies to the medal entry. The T-shirt is
+                      charged at full price.
+                    </p>
+                  )}
                 </>
               )}
 
