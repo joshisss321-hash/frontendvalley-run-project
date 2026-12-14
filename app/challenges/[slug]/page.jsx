@@ -150,11 +150,20 @@ export default function ChallengeDetailPage() {
   const { slug }  = useParams();
   const router    = useRouter();
   const [event, setEvent] = useState(null);
+  /* Premium kit hai ya nahi. Khali rahe (flag band, ya event par
+     set hi nahi) to neeche kuch render nahi hota aur page bilkul
+     aaj jaisa rehta hai. */
+  const [kit, setKit] = useState(null);
 
   useEffect(() => {
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/${slug}`)
       .then(res => res.json())
-      .then(data => { if (data.success) setEvent(data.event); });
+      .then(data => {
+        if (!data.success) return;
+        setEvent(data.event);
+        const list = Array.isArray(data.packages) ? data.packages : [];
+        setKit(list.find((p) => p.requiresSize && p.buyable !== false) || null);
+      });
   }, [slug]);
 
   if (!event) {
@@ -269,12 +278,62 @@ export default function ChallengeDetailPage() {
 
             ) : (
               // Registration open — Register button
-              <button
-                onClick={() => router.push(`/challenges/${slug}/pricing`)}
-                className="bg-red-600 hover:bg-red-700 text-white px-10 py-4 rounded-full font-semibold text-lg transition-colors"
-              >
-                View Pricing & Join Challenge
-              </button>
+              <div className="w-full">
+                {/* Medal Only — ye button bilkul waisa ka waisa hai.
+                    Aaj tak sab isi par chal raha hai, isliye isme na
+                    text badla hai na raasta. */}
+                <button
+                  onClick={() => router.push(`/challenges/${slug}/pricing`)}
+                  className="bg-red-600 hover:bg-red-700 text-white px-10 py-4 rounded-full font-semibold text-lg transition-colors"
+                >
+                  View Pricing & Join Challenge
+                </button>
+
+                {/* ── Doosra raasta: Premium Race Kit ──
+                    Kit na ho to ye poora hissa hai hi nahi.
+
+                    Jaan-boojh kar shaant rakha gaya hai. Upar wale
+                    laal button ke barabar ka doosra laal button
+                    lagate to dono dab jaate, aur Medal Only — jo
+                    abhi saari bikri hai — kamzor dikhta. */}
+                {kit && (
+                  <button
+                    onClick={() => router.push(`/challenges/${slug}/premium-kit`)}
+                    className="mt-4 w-full max-w-md mx-auto flex items-center gap-4 text-left
+                               bg-white border border-gray-200 hover:border-gray-900
+                               rounded-2xl p-3 pr-5 transition-colors group"
+                  >
+                    {kit.product?.images?.[0]?.url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={kit.product.images[0].url}
+                        alt=""
+                        className="w-16 h-16 rounded-xl object-cover shrink-0 bg-gray-50"
+                      />
+                    ) : (
+                      <span className="w-16 h-16 rounded-xl bg-gray-50 grid place-items-center text-2xl shrink-0">
+                        &#128085;
+                      </span>
+                    )}
+
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[10px] font-extrabold tracking-[0.16em] text-red-600">
+                        {kit.badge || "PREMIUM RACE KIT"}
+                      </span>
+                      <span className="block font-bold text-gray-900 text-[15px] leading-tight mt-0.5">
+                        {kit.label}
+                      </span>
+                      <span className="block text-sm text-gray-500 mt-0.5">
+                        &#8377;{Number(kit.price).toLocaleString("en-IN")}
+                      </span>
+                    </span>
+
+                    <span className="shrink-0 text-sm font-bold text-gray-900 group-hover:translate-x-0.5 transition-transform">
+                      Explore &rarr;
+                    </span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
 

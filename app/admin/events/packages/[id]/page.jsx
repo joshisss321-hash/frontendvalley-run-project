@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { adminAPI } from '@/lib/api';
 import ImageUpload from '@/app/components/admin/ImageUpload';
+import ReviewsPanel from './ReviewsPanel';
 
 /* Event ka Medal + T-Shirt package yahan se set hota hai.
  *
@@ -468,6 +469,9 @@ export default function EventPackagesPage() {
           </p>
         )}
       </section>
+
+      {/* Reviews — package save hone ke baad hi matlab rakhta hai */}
+      <ReviewsPanel eventId={id} packageId={PKG_ID} />
 
       <div className="flex gap-3">
         <button

@@ -358,6 +358,30 @@ export default function RegisterPage() {
            hai aur create-order mein kuch extra jaata hi nahi. */
         if (pk.length) setPkgId(pk[0].id);
 
+        /* ── Premium Kit page se aaye hain? ──
+           Wahan package aur size chun kar aaya hai, to yahan dobara
+           chunwana bekaar ki rukawat hai. Bilkul wahi tareeka jo
+           `?window=` ke liye pehle se chal raha hai.
+
+           Daam yahan se nahi aata — sirf kya chuna tha. Server
+           apne DB se khud daam lagata hai, aur URL badalne se sirf
+           "SIZE_UNAVAILABLE" jaisa saaf jawab milta hai. */
+        if (typeof window !== "undefined") {
+          const q    = new URLSearchParams(window.location.search);
+          const want = q.get("package");
+          const size = (q.get("size") || "").toUpperCase();
+
+          const match = pk.find((x) => x.id === want && x.buyable !== false);
+          if (match) {
+            setPkgId(match.id);
+            /* Size tabhi lete hain jab wo sach mein abhi stock mein
+               hai. Link purana ho sakta hai, ya banda khud URL
+               badal sakta hai. */
+            const live = (match.sizes || []).find((sz) => sz.label === size && sz.inStock);
+            if (live) setPkgSize(live.label);
+          }
+        }
+
         /* Challenge page se "Choose 21" dabakar aaye hain to wahi window
            pehle se chuni hui mile — dobara chunwana bekaar ki rukawat hai. */
         if (typeof window !== "undefined") {
