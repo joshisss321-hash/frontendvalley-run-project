@@ -128,17 +128,17 @@ export default function EventPackagesPage() {
 
     setSaving(true);
 
-    /* Pehle sizes, phir config. Is kram se: agar sizes fail ho
-       jaayein to package live nahi hota. Ulta hota to package live
-       ho jaata aur stock zero rehta. */
-    const sz = await adminAPI.packages.saveSizes(id, PKG_ID, sizes.map((s, i) => ({
-      label: s.label, isActive: s.isActive !== false,
-      stock: Number(s.stock) || 0, sortOrder: i,
-    })));
+    /* ── Pehle CONFIG, phir sizes ──────────────────────────
+       Pehle ulta tha — sizes pehle — is soch se ki sizes fail ho
+       to package live na ho. Wo soch galat nikli: pehli baar
+       package hota hi nahi, to sizes wala route use dhoondh nahi
+       paata aur "Package not found" de deta tha. Save kuch bhi
+       nahi hota tha.
 
-    if (!sz.success) { setErr(sz.message || 'Could not save sizes'); setSaving(false); return; }
-    if ((sz.problems || []).length) setNotes(sz.problems);
-
+       Ab config pehle. Isse koi khatra nahi hai: bina size rows
+       ke package public par `buyable` nahi hota aur checkout bhi
+       saaf mana kar deta hai. Yaani sizes fail ho bhi jaayein to
+       bikega nahi. */
     const cfg = await adminAPI.packages.saveConfig(id, [{
       ...pkg,
       price,
@@ -150,8 +150,25 @@ export default function EventPackagesPage() {
       },
     }]);
 
+    if (!cfg.success) { setErr(cfg.message || 'Could not save'); setSaving(false); return; }
+
+    const sz = await adminAPI.packages.saveSizes(id, PKG_ID, sizes.map((s, i) => ({
+      label: s.label, isActive: s.isActive !== false,
+      stock: Number(s.stock) || 0, sortOrder: i,
+    })));
+
     setSaving(false);
-    if (!cfg.success) { setErr(cfg.message || 'Could not save'); return; }
+
+    if (!sz.success) {
+      /* Config bach gayi, sizes nahi — isliye saaf batao ki aadha
+         kaam hua hai, warna banda sochega sab save ho gaya */
+      setErr('Saved the package, but the sizes did not save: ' +
+             (sz.message || 'unknown error') + '. Please try again.');
+      await load();
+      return;
+    }
+    if ((sz.problems || []).length) setNotes(sz.problems);
+
     await load();
   };
 
