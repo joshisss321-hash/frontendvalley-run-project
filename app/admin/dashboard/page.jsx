@@ -158,8 +158,12 @@ export default function Dashboard() {
         return;
       }
 
-      const headers = ['Sr','Name','Email','Phone','Category','Address1','Address2','Landmark','City','State','Pincode','Amount','PaymentID','Medal Status','Date'];
-      const data = res.rows.map(r => [r.sr,r.name,r.email,r.phone,r.category,r.address1,r.address2,r.landmark,r.city,r.state,r.pincode,r.amount,r.paymentId,r.medalStatus,r.date]);
+      /* Package aur T-Shirt Size — packing wale din yahi do column
+         sabse zyada dekhe jaate hain. Khali matlab Medal Only, par
+         sheet mein khaali khaana dekh kar lagta hai data gum ho
+         gaya, isliye saaf likh dete hain. */
+      const headers = ['Sr','Name','Email','Phone','Category','Package','T-Shirt Size','Address1','Address2','Landmark','City','State','Pincode','Amount','PaymentID','Medal Status','Date'];
+      const data = res.rows.map(r => [r.sr,r.name,r.email,r.phone,r.category,r.packageLabel||'Medal Only',r.tshirtSize||'',r.address1,r.address2,r.landmark,r.city,r.state,r.pincode,r.amount,r.paymentId,r.medalStatus,r.date]);
       const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Registrations');
@@ -391,6 +395,26 @@ export default function Dashboard() {
                           <span style={{ fontSize:15, fontWeight:800, color:'#22c55e' }}>₹{r.amount||selectedEvent.price||349}</span>
                         </div>
                       </div>
+
+                      {/* T-shirt li hai to size yahan, bade aur saaf.
+                          Parcel pack karte waqt sabse pehle yahi
+                          dekhna hota hai — chhota likhna ya chhupa
+                          dena galat size bhijwa deta hai.
+
+                          Medal Only par ye line aati hi nahi, yaani
+                          purani registrations bilkul waisi dikhti
+                          hain jaisi aaj tak dikhti thin. */}
+                      {r.tshirtSize && (
+                        <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10, padding:'8px 12px', background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8 }}>
+                          <span style={{ fontSize:15 }}>👕</span>
+                          <span style={{ fontSize:12, color:'#92400e', fontWeight:600 }}>
+                            {r.packageLabel || 'Medal + T-Shirt'}
+                          </span>
+                          <span style={{ marginLeft:'auto', fontSize:14, fontWeight:800, color:'#92400e', background:'white', border:'1px solid #fde68a', borderRadius:6, padding:'2px 10px' }}>
+                            {r.tshirtSize}
+                          </span>
+                        </div>
+                      )}
                       <div style={{ fontSize:12, color:'#6b7280', padding:'8px 12px', background:'#f8fafc', borderRadius:8, marginBottom:10 }}>
                         📍 {[r.user?.address1, r.user?.city, r.user?.state, r.user?.pincode].filter(Boolean).join(', ')||'No address'}
                       </div>
