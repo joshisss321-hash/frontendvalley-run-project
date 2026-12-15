@@ -60,7 +60,20 @@ export default function EventPackagesPage() {
   const load = async () => {
     setLoading(true);
     const r = await adminAPI.packages.get(id);
-    if (!r.success) { setErr(r.message || 'Could not load'); setLoading(false); return; }
+    if (!r.success) {
+      /* "Route not found" ka matlab yahan ek hi hota hai: frontend
+         deploy ho gaya par backend abhi purana chal raha hai. Wo
+         message dikhana bekaar hai — banda samjhega kuch toot gaya.
+         Saaf likh dete hain ki kya karna hai. */
+      const notDeployed = /route not found/i.test(r.message || '');
+      setErr(
+        notDeployed
+          ? 'The server does not have this feature yet. Deploy the backend on Render, then open this page again.'
+          : (r.message || 'Could not load')
+      );
+      setLoading(false);
+      return;
+    }
 
     setFeatureOn(!!r.featureEnabled);
     setMedalPrice(Number(r.medalOnlyPrice) || 0);

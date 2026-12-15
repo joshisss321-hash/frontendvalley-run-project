@@ -296,10 +296,26 @@ export default function Dashboard() {
                       👁 View Data
                     </button>
                     <button onClick={()=>router.push(`/admin/events/edit/${ev._id}`)}
-                      style={{ padding:'12px', background:'#f8fafc', color:'#374151', border:'none', fontWeight:700, fontSize:13, cursor:'pointer', borderRadius:'0 0 16px 0', display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
+                      style={{ padding:'12px', background:'#f8fafc', color:'#374151', border:'none', fontWeight:700, fontSize:13, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
                       ✏️ Edit
                     </button>
                   </div>
+
+                  {/* Medal + T-Shirt package.
+                      Poori chaudai mein alag line par, do upar wale
+                      buttons ke saath teesra column banakar nahi —
+                      phone par teen button ek line mein ghus kar
+                      padhne layak nahi rehte.
+
+                      Button yahan isliye hai ki events yahin se
+                      sambhale jaate hain. Pehle maine ise sirf
+                      /admin/events wale alag page par lagaya tha,
+                      jahan aana hi nahi padta — isliye kisi ko
+                      dikha hi nahi. */}
+                  <button onClick={()=>router.push(`/admin/events/packages/${ev._id}`)}
+                    style={{ width:'100%', padding:'11px', background:'#fffbeb', color:'#92400e', border:'none', borderTop:'1px solid #fde68a', fontWeight:700, fontSize:13, cursor:'pointer', borderRadius:'0 0 16px 16px', display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
+                    👕 Medal + T-Shirt package
+                  </button>
                 </div>
               ))}
             </div>

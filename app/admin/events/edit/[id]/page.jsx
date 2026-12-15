@@ -215,6 +215,37 @@ export default function EditEventPage() {
         <p className="page-subtitle">Update event details</p>
       </div>
 
+      {/* Medal + T-Shirt package ka apna page.
+          Yahan link isliye hai ki log event badalne isi page par
+          aate hain. Package ke fields is form mein nahi rakhe ja
+          sakte: ye form sirf apne gine-chune fields bhejta hai,
+          to packages yahan hote to kabhi chup-chaap mit sakte the. */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: 16, flexWrap: 'wrap', marginBottom: 24, padding: '14px 18px',
+        background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12,
+      }}>
+        <div>
+          <p style={{ margin: 0, fontWeight: 700, color: '#92400e', fontSize: 14 }}>
+            👕 Medal + T-Shirt package
+          </p>
+          <p style={{ margin: '2px 0 0', color: '#b45309', fontSize: 12 }}>
+            Price, photos, sizes and stock for this event&apos;s premium kit
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => router.push(`/admin/events/packages/${params.id}`)}
+          style={{
+            padding: '9px 18px', borderRadius: 999, border: '1px solid #92400e',
+            background: 'white', color: '#92400e', fontWeight: 700, fontSize: 13,
+            cursor: 'pointer', whiteSpace: 'nowrap',
+          }}
+        >
+          Open →
+        </button>
+      </div>
+
       <form onSubmit={handleSubmit}>
 
         {/* ── Basic Info ── */}
