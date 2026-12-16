@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { adminAPI } from '@/lib/api';
 import ImageUpload from '@/app/components/admin/ImageUpload';
 import ReviewsPanel from './ReviewsPanel';
+import DesignsPanel from './DesignsPanel';
 
 /* Event ka Medal + T-Shirt package yahan se set hota hai.
  *
@@ -52,6 +53,10 @@ export default function EventPackagesPage() {
   const [featureOn, setFeatureOn]   = useState(false);
   const [medalPrice, setMedalPrice] = useState(0);
   const [pkg, setPkg]   = useState(blank());
+  /* Server se aaya package jyon ka tyon — DesignsPanel ko wahi
+     chahiye, kyunki `pkg` form ki state hai aur usme designs ki
+     runtime jaankari (stock, sold) nahi hoti. */
+  const [serverPkg, setServerPkg] = useState(null);
   const [sizes, setSizes] = useState([]);
   const [sold, setSold]   = useState(0);
 
@@ -79,6 +84,7 @@ export default function EventPackagesPage() {
     setMedalPrice(Number(r.medalOnlyPrice) || 0);
 
     const found = (r.packages || []).find((p) => p.id === PKG_ID);
+    setServerPkg(found || null);
     if (found) {
       setPkg({ ...blank(), ...found, product: { ...blank().product, ...(found.product || {}) } });
       setSizes((found.sizes || []).map((s) => ({ ...s })));
@@ -499,6 +505,14 @@ export default function EventPackagesPage() {
           </p>
         )}
       </section>
+
+      {/* Aur designs — pehla design upar wale sections mein hai */}
+      <DesignsPanel
+        eventId={id}
+        packageId={PKG_ID}
+        pkg={serverPkg}
+        onSaved={load}
+      />
 
       {/* Reviews — package save hone ke baad hi matlab rakhta hai */}
       <ReviewsPanel eventId={id} packageId={PKG_ID} />

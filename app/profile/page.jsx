@@ -331,7 +331,7 @@ export default function ProfilePage() {
                         aati hi nahi, yaani page waisa ka waisa. */}
                     {ev.tshirtSize && (
                       <p className="text-sm text-amber-700 font-semibold mt-1">
-                        👕 {ev.packageLabel || "Event T-Shirt"} · Size {ev.tshirtSize}
+                        👕 {ev.tshirtDesign || ev.packageLabel || "Event T-Shirt"} · Size {ev.tshirtSize}
                       </p>
                     )}
                   </div>

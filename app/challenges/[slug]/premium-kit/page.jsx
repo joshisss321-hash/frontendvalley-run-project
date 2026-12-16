@@ -40,6 +40,9 @@ export default function PremiumKitPage() {
   const [medalPrice, setMedalPrice] = useState(0);
 
   const [size, setSize]   = useState("");
+  /* Kaunsa design. Khali string ek ASLI id hai (pehla design),
+     isliye "chuna hi nahi" ke liye null rakha hai. */
+  const [designId, setDesignId] = useState(null);
   const [shot, setShot]   = useState(0);
   const [zoom, setZoom]   = useState(false);
   const [chart, setChart] = useState(false);
@@ -63,6 +66,9 @@ export default function PremiumKitPage() {
 
       setEvent(data.event);
       setPkg(kit);
+      /* Pehla design pehle se chuna hua — ek hi design ho to banda
+         ko kuch chunna hi nahi padta */
+      setDesignId((kit.designs || [])[0]?.id ?? "");
       setMedalPrice(list.find((p) => p.id === "medal-only")?.price || 0);
       setLoading(false);
     } catch {
@@ -95,7 +101,11 @@ export default function PremiumKitPage() {
       document.getElementById("kit-sizes")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    router.push(`/challenges/${slug}/register?package=${encodeURIComponent(pkg.id)}&size=${encodeURIComponent(size)}`);
+    router.push(
+      `/challenges/${slug}/register?package=${encodeURIComponent(pkg.id)}` +
+      `&design=${encodeURIComponent(design?.id ?? "")}` +
+      `&size=${encodeURIComponent(size)}`
+    );
   };
 
   if (loading) {
@@ -117,9 +127,20 @@ export default function PremiumKitPage() {
     );
   }
 
-  const prod   = pkg.product || {};
-  const images = (prod.images || []).filter((i) => i.url);
-  const sizes  = pkg.sizes || [];
+  const prod    = pkg.product || {};
+  /* Server har design ke saath uski apni sizes bhejta hai. Purane
+     payload mein `designs` hai hi nahi — tab `product` aur `sizes`
+     se ek design bana lete hain, taaki page waise hi chale. */
+  const designs = (pkg.designs || []).length
+    ? pkg.designs
+    : [{ id: "", name: prod.title || pkg.label,
+         description: prod.description || "",
+         images: (prod.images || []).filter((i) => i.url),
+         sizes: pkg.sizes || [] }];
+
+  const design = designs.find((d) => d.id === designId) || designs[0];
+  const images = design?.images || [];
+  const sizes  = design?.sizes  || [];
   const extra  = medalPrice > 0 ? pkg.price - medalPrice : 0;
   const view   = (v) => (v === "front" ? "Front" : v === "back" ? "Back" : "");
 
@@ -209,7 +230,7 @@ export default function PremiumKitPage() {
             </p>
 
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 leading-snug">
-              {prod.title || pkg.label}
+              {design?.name || prod.title || pkg.label}
             </h1>
             <p className="text-gray-500 mt-1.5">{event?.title}</p>
 
@@ -258,6 +279,50 @@ export default function PremiumKitPage() {
                   </div>
                 )}
               </dl>
+            )}
+
+            {/* ══ Design ══
+                Ek hi design ho to kuch nahi dikhta — ek cheez ke
+                liye "chuniye" poochhna bekaar ki rukawat hai. */}
+            {designs.length > 1 && (
+              <div className="mt-7">
+                <p className="font-bold text-gray-900 mb-3">Choose your design</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {designs.map((d) => {
+                    const on = d.id === design?.id;
+                    return (
+                      <button
+                        key={d.id || "first"}
+                        type="button"
+                        onClick={() => {
+                          setDesignId(d.id);
+                          /* Design badla to purani size ab shayad is
+                             design mein hai hi nahi — saaf kar do,
+                             warna banda aisi size kharidne chalega
+                             jo maujood nahi. */
+                          setSize("");
+                          setShot(0);
+                        }}
+                        aria-pressed={on}
+                        className={`text-left rounded-2xl border-2 overflow-hidden transition
+                          ${on ? "border-gray-900" : "border-gray-200 hover:border-gray-400"}`}
+                      >
+                        <span className="block aspect-square bg-gray-50">
+                          {d.images?.[0]?.url && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={d.images[0].url} alt={d.name}
+                                 className="w-full h-full object-cover" />
+                          )}
+                        </span>
+                        <span className={`block px-3 py-2 text-sm font-bold
+                          ${on ? "bg-gray-900 text-white" : "text-gray-800"}`}>
+                          {d.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
 
             {/* ══ Size ══ */}
@@ -327,7 +392,9 @@ export default function PremiumKitPage() {
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-gray-500">T-shirt</dt>
-                  <dd className="text-gray-900 font-semibold text-right">{prod.title || "Event T-shirt"}</dd>
+                  <dd className="text-gray-900 font-semibold text-right">
+                    {design?.name || prod.title || "Event T-shirt"}
+                  </dd>
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-gray-500">Size</dt>

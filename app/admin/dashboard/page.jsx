@@ -162,8 +162,8 @@ export default function Dashboard() {
          sabse zyada dekhe jaate hain. Khali matlab Medal Only, par
          sheet mein khaali khaana dekh kar lagta hai data gum ho
          gaya, isliye saaf likh dete hain. */
-      const headers = ['Sr','Name','Email','Phone','Category','Package','T-Shirt Size','Address1','Address2','Landmark','City','State','Pincode','Amount','PaymentID','Medal Status','Date'];
-      const data = res.rows.map(r => [r.sr,r.name,r.email,r.phone,r.category,r.packageLabel||'Medal Only',r.tshirtSize||'',r.address1,r.address2,r.landmark,r.city,r.state,r.pincode,r.amount,r.paymentId,r.medalStatus,r.date]);
+      const headers = ['Sr','Name','Email','Phone','Category','Package','T-Shirt Design','T-Shirt Size','Address1','Address2','Landmark','City','State','Pincode','Amount','PaymentID','Medal Status','Date'];
+      const data = res.rows.map(r => [r.sr,r.name,r.email,r.phone,r.category,r.packageLabel||'Medal Only',r.tshirtDesign||'',r.tshirtSize||'',r.address1,r.address2,r.landmark,r.city,r.state,r.pincode,r.amount,r.paymentId,r.medalStatus,r.date]);
       const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Registrations');
@@ -408,7 +408,9 @@ export default function Dashboard() {
                         <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10, padding:'8px 12px', background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8 }}>
                           <span style={{ fontSize:15 }}>👕</span>
                           <span style={{ fontSize:12, color:'#92400e', fontWeight:600 }}>
-                            {r.packageLabel || 'Medal + T-Shirt'}
+                            {/* Design ka naam — do design hon to size
+                                jaan kar bhi galat T-shirt chali jaati */}
+                            {r.tshirtDesign || r.packageLabel || 'Medal + T-Shirt'}
                           </span>
                           <span style={{ marginLeft:'auto', fontSize:14, fontWeight:800, color:'#92400e', background:'white', border:'1px solid #fde68a', borderRadius:6, padding:'2px 10px' }}>
                             {r.tshirtSize}

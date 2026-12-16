@@ -24,8 +24,16 @@ export default function PackagePicker({
   value,            // chuna hua packageId
   size,             // chuni hui size
   onChange,         // (packageId, size) => void
+  onExplore,        // (packageId) => void — product page kholne ke liye
 }) {
   const [sheetFor, setSheetFor] = useState(null);
+
+  /* Ek se zyada design ho to yahan ka chhota sheet kaafi nahi —
+     usme sirf pehle design ki sizes hoti hain, aur banda doosra
+     design chun hi nahi paata. Aise package ke liye hum use poore
+     product page par bhej dete hain, jahan design, photo aur size
+     teeno hain. Adhoora picker dikhane se behtar hai. */
+  const needsFullPage = (p) => (p.designs || []).length > 1;
 
   /* Jo khareede ja sakte hain wahi dikhane hain. `buyable` server
      se aata hai: photo na lagi ho ya saari sizes khatam hon to
@@ -36,6 +44,7 @@ export default function PackagePicker({
   if (list.length < 2) return null;
 
   const pick = (p) => {
+    if (needsFullPage(p)) { onExplore?.(p.id); return; }
     if (p.requiresSize) {
       /* Size chahiye to pehle sheet — seedha select karke "size
          chuniye" ka error dena bekaar hai */
@@ -127,7 +136,10 @@ export default function PackagePicker({
                       </span>
                       <button
                         type="button"
-                        onClick={(e) => { e.stopPropagation(); setSheetFor(p); }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          needsFullPage(p) ? onExplore?.(p.id) : setSheetFor(p);
+                        }}
                         className="text-sm font-bold text-red-600 underline underline-offset-2"
                       >
                         Change
@@ -138,10 +150,15 @@ export default function PackagePicker({
                   {p.requiresSize && (!on || !size) && (
                     <button
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); setSheetFor(p); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        needsFullPage(p) ? onExplore?.(p.id) : setSheetFor(p);
+                      }}
                       className="mt-2 text-sm font-bold text-red-600 underline underline-offset-2"
                     >
-                      View photos &amp; pick your size →
+                      {needsFullPage(p)
+                        ? "View designs, photos \u0026 sizes →"
+                        : "View photos \u0026 pick your size →"}
                     </button>
                   )}
                 </div>

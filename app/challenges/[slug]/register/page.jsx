@@ -314,6 +314,9 @@ export default function RegisterPage() {
   const [packages, setPackages] = useState([]);
   const [pkgId, setPkgId]       = useState("");
   const [pkgSize, setPkgSize]   = useState("");
+  /* null = kuch chuna hi nahi. Khali string ek ASLI design id hai
+     (package ka pehla design), isliye dono alag rakhne pade. */
+  const [pkgDesign, setPkgDesign] = useState(null);
 
   /* ── Coupon / referral ── */
   const [applied, setApplied]         = useState(null);  // { code, discount, finalAmount, message }
@@ -370,14 +373,24 @@ export default function RegisterPage() {
           const q    = new URLSearchParams(window.location.search);
           const want = q.get("package");
           const size = (q.get("size") || "").toUpperCase();
+          const dsn  = q.get("design");          // null = bheja hi nahi
 
           const match = pk.find((x) => x.id === want && x.buyable !== false);
           if (match) {
             setPkgId(match.id);
-            /* Size tabhi lete hain jab wo sach mein abhi stock mein
-               hai. Link purana ho sakta hai, ya banda khud URL
-               badal sakta hai. */
-            const live = (match.sizes || []).find((sz) => sz.label === size && sz.inStock);
+
+            /* Design bhi utha lo. Link purana ho sakta hai ya banda
+               khud URL badal sakta hai, isliye wahi design lete hain
+               jo sach mein list mein hai. */
+            const dList = match.designs || [];
+            const d = dsn !== null ? dList.find((x) => x.id === dsn) : dList[0];
+            if (d) setPkgDesign(d.id);
+
+            /* Size tabhi jab wo USI design mein abhi stock mein hai.
+               Server bhi yahi jaanchta hai — ye sirf pehle rok leta
+               hai taaki banda wahan tak jaaye hi na. */
+            const live = (d?.sizes || match.sizes || [])
+              .find((sz) => sz.label === size && sz.inStock);
             if (live) setPkgSize(live.label);
           }
         }
@@ -543,7 +556,13 @@ export default function RegisterPage() {
                lagata hai. Upar wala `amount` sirf legacy events ke
                liye hai aur package hone par server use dekhta tak
                nahi. */
-            ...(isKit ? { packageId: pkgId, tshirtSize: pkgSize } : {}),
+            ...(isKit ? {
+              packageId: pkgId,
+              tshirtSize: pkgSize,
+              /* null ho to bhejte hi nahi — server tab pehla design
+                 chun leta hai, aur purane link waise hi chalte hain */
+              ...(pkgDesign !== null ? { designId: pkgDesign } : {}),
+            } : {}),
           }),
         }
       );
@@ -776,7 +795,15 @@ export default function RegisterPage() {
               <li>✔ Premium Metal Medal</li>
               {/* Kit chuna ho to wo bhi list mein — warna banda
                   soch sakta hai ki T-shirt alag se aayegi */}
-              {isKit && <li>✔ Premium Event T-Shirt{pkgSize ? ` (size ${pkgSize})` : ""}</li>}
+              {isKit && (() => {
+                const d = (chosenPkg?.designs || []).find((x) => x.id === pkgDesign);
+                return (
+                  <li>
+                    ✔ {d?.name || "Premium Event T-Shirt"}
+                    {pkgSize ? ` (size ${pkgSize})` : ""}
+                  </li>
+                );
+              })()}
               <li>✔ Digital Certificate</li>
               <li>✔ Free Pan-India Shipping</li>
               <li>✔ Leaderboard Recognition</li>
@@ -795,6 +822,9 @@ export default function RegisterPage() {
                 /* Package badla to purana order ab galat daam ka hai */
                 setOrder(null);
               }}
+              /* Ek se zyada design wale package ke liye poora product
+                 page — design wahan chunna hota hai, yahan nahi */
+              onExplore={() => router.push(`/challenges/${slug}/premium-kit`)}
             />
 
             {/* ── Coupon / referral code ── */}

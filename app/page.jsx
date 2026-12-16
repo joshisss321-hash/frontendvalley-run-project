@@ -1848,6 +1848,93 @@ function HomeEventCard({ event, router }) {
           ))}
         </div>
 
+        {/* ── Package cards ──────────────────────────────────
+            Sirf tab jab is event par Premium Kit sach mein hai.
+
+            Kit na hone par kuch bhi extra nahi dikhta — card bilkul
+            aaj jaisa rehta hai. Akela "Medal Only" card dikhana har
+            event ka look badal deta, jabki unmein chunne ko kuch hai
+            hi nahi.
+
+            Kit band ho (flag off, ya photo/stock adhoora) to server
+            use bhejta hi nahi, yaani yahan apne aap gayab. */}
+        {!regClosed && (() => {
+          const pk = event.packages || [];
+          const medal = pk.find((x) => x.id === "medal-only");
+          const kit   = pk.find((x) => x.requiresSize && x.buyable !== false);
+          if (!medal || !kit) return null;
+
+          const kitImg =
+            kit.designs?.[0]?.images?.[0]?.url ||
+            kit.product?.images?.[0]?.url || "";
+
+          const go = (e, path) => { e.stopPropagation(); router.push(path); };
+
+          const cardStyle = {
+            flex: "1 1 0", minWidth: 0, textAlign: "left",
+            background: "#fff", border: "1px solid #eee", borderRadius: 14,
+            padding: 10, cursor: "pointer", fontFamily: "inherit",
+            display: "flex", gap: 10, alignItems: "center",
+          };
+          const thumb = {
+            width: 42, height: 42, borderRadius: 10, objectFit: "cover",
+            background: "#f5f5f5", flexShrink: 0,
+          };
+
+          return (
+            <div style={{ display: "flex", gap: 8, marginBottom: 10 }} className="mob-stack">
+              {/* Medal Only — purana raasta, bilkul wahi */}
+              <button
+                type="button"
+                onClick={(e) => go(e, `/challenges/${event.slug}`)}
+                style={cardStyle}
+              >
+                {event.medalImage
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={event.medalImage} alt="" style={thumb} />
+                  : <span style={{ ...thumb, display: "grid", placeItems: "center", fontSize: 20 }}>🏅</span>}
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#1f2937" }}>
+                    Medal Only
+                  </span>
+                  <span style={{ display: "block", fontSize: 13, fontWeight: 800, color: "#c0392b" }}>
+                    ₹{medal.price}
+                  </span>
+                  <span style={{ display: "block", fontSize: 10, color: "#999", fontWeight: 600 }}>
+                    Select →
+                  </span>
+                </span>
+              </button>
+
+              {/* Premium Race Kit — apna product page */}
+              <button
+                type="button"
+                onClick={(e) => go(e, `/challenges/${event.slug}/premium-kit`)}
+                style={{ ...cardStyle, borderColor: "#fde68a", background: "#fffdf5" }}
+              >
+                {kitImg
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={kitImg} alt="" style={thumb} />
+                  : <span style={{ ...thumb, display: "grid", placeItems: "center", fontSize: 20 }}>👕</span>}
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 9, fontWeight: 800, color: "#c0392b", letterSpacing: .6 }}>
+                    {kit.badge || "PREMIUM RACE KIT"}
+                  </span>
+                  <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#1f2937", lineHeight: 1.25 }}>
+                    Medal + T-Shirt
+                  </span>
+                  <span style={{ display: "block", fontSize: 13, fontWeight: 800, color: "#92400e" }}>
+                    ₹{kit.price}
+                  </span>
+                  <span style={{ display: "block", fontSize: 10, color: "#b45309", fontWeight: 700 }}>
+                    Explore →
+                  </span>
+                </span>
+              </button>
+            </div>
+          );
+        })()}
+
         {/* CTA Button */}
         {regClosed ? (
           <button style={{

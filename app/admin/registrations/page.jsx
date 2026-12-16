@@ -53,14 +53,14 @@ export default function AdminRegistrations() {
         "Sr", "Name", "Email", "Phone", "Category",
         /* Package aur size — packing wale din yahi do column
            sabse zyada dekhe jaate hain */
-        "Package", "T-Shirt Size",
+        "Package", "T-Shirt Design", "T-Shirt Size",
         "Address 1", "Address 2", "Landmark", "City", "State", "Pincode",
         "Amount", "Payment ID", "Order ID", "Medal Status", "Tracking ID", "Date"
       ];
 
       const data = res.rows.map((r) => [
         r.sr, r.name, r.email, r.phone, r.category,
-        r.packageLabel || "Medal Only", r.tshirtSize || "",
+        r.packageLabel || "Medal Only", r.tshirtDesign || "", r.tshirtSize || "",
         r.address1, r.address2, r.landmark, r.city, r.state, r.pincode,
         r.amount, r.paymentId, r.orderId, r.medalStatus, r.trackingId, r.date
       ]);
@@ -78,11 +78,11 @@ export default function AdminRegistrations() {
   };
 
   const exportCSV = () => {
-    const headers = ["Sr","Name","Email","Phone","Category","Package","T-Shirt Size","City","State","Pincode","Amount","PaymentID","Medal Status","Date"];
+    const headers = ["Sr","Name","Email","Phone","Category","Package","T-Shirt Design","T-Shirt Size","City","State","Pincode","Amount","PaymentID","Medal Status","Date"];
     const rows = regs.map((r, i) => [
       i+1, r.user?.name||"", r.user?.email||"", r.user?.phone||"",
       r.category||"",
-      r.packageLabel||"Medal Only", r.tshirtSize||"",
+      r.packageLabel||"Medal Only", r.tshirtDesign||"", r.tshirtSize||"",
       r.user?.city||"", r.user?.state||"", r.user?.pincode||"",
       r.amount||"", r.paymentId||"", r.medalStatus||"pending",
       r.createdAt?.slice(0,10)||""
@@ -175,8 +175,9 @@ export default function AdminRegistrations() {
                         purani registration hai */}
                     <td className="p-3 whitespace-nowrap">
                       {r.tshirtSize ? (
-                        <span className="bg-amber-50 text-amber-800 text-xs font-bold px-2 py-1 rounded-lg border border-amber-200">
-                          👕 {r.tshirtSize}
+                        <span className="bg-amber-50 text-amber-800 text-xs font-bold px-2 py-1 rounded-lg border border-amber-200"
+                              title={r.tshirtDesign || r.packageLabel || ''}>
+                          👕 {r.tshirtDesign ? `${r.tshirtDesign} · ` : ''}{r.tshirtSize}
                         </span>
                       ) : (
                         <span className="text-gray-400 text-xs">Medal Only</span>
