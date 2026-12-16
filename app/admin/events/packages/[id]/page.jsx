@@ -6,6 +6,7 @@ import { adminAPI } from '@/lib/api';
 import ImageUpload from '@/app/components/admin/ImageUpload';
 import ReviewsPanel from './ReviewsPanel';
 import DesignsPanel from './DesignsPanel';
+import SalesPanel from './SalesPanel';
 
 /* Event ka Medal + T-Shirt package yahan se set hota hai.
  *
@@ -505,6 +506,10 @@ export default function EventPackagesPage() {
           </p>
         )}
       </section>
+
+      {/* Kitni bikin — dispatch wale din ki ginti. Designs se UPAR,
+          kyunki sabse zyada yahi dekha jaata hai. */}
+      <SalesPanel eventId={id} packageId={PKG_ID} />
 
       {/* Aur designs — pehla design upar wale sections mein hai */}
       <DesignsPanel
