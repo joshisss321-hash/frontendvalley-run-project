@@ -1882,7 +1882,7 @@ function HomeEventCard({ event, router }) {
           };
 
           return (
-            <div style={{ display: "flex", gap: 8, marginBottom: 10 }} className="mob-stack">
+            <div style={{ display: "flex", gap: 8, marginBottom: 10, marginTop: 8 }} className="mob-stack">
               {/* Medal Only — purana raasta, bilkul wahi */}
               <button
                 type="button"
@@ -1910,8 +1910,18 @@ function HomeEventCard({ event, router }) {
               <button
                 type="button"
                 onClick={(e) => go(e, `/challenges/${event.slug}/premium-kit`)}
-                style={{ ...cardStyle, borderColor: "#fde68a", background: "#fffdf5" }}
+                style={{ ...cardStyle, position: "relative", borderColor: "#e6cf9a", background: "#fffdf5" }}
               >
+                {/* BEST VALUE — register page wale card se mila hua,
+                    taaki dono jagah ek hi baat ek hi tarah dikhe */}
+                <span style={{
+                  position: "absolute", top: -8, left: 10,
+                  background: "linear-gradient(90deg,#b8860b,#d4a93c)", color: "#fff",
+                  fontSize: 8, fontWeight: 800, letterSpacing: .8,
+                  padding: "2px 7px", borderRadius: 20, whiteSpace: "nowrap",
+                }}>
+                  ★ BEST VALUE
+                </span>
                 {kitImg
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={kitImg} alt="" style={thumb} />
@@ -1926,6 +1936,12 @@ function HomeEventCard({ event, router }) {
                   <span style={{ display: "block", fontSize: 13, fontWeight: 800, color: "#92400e" }}>
                     ₹{kit.price}
                   </span>
+                  {/* Medal Only se kitna zyada — gina hua, likha nahi */}
+                  {kit.price > medal.price && (
+                    <span style={{ display: "block", fontSize: 9, color: "#8a6508", fontWeight: 700 }}>
+                      +₹{kit.price - medal.price} over Medal Only
+                    </span>
+                  )}
                   <span style={{ display: "block", fontSize: 10, color: "#b45309", fontWeight: 700 }}>
                     Explore →
                   </span>

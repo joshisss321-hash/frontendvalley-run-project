@@ -27,6 +27,7 @@ const PKG_ID = 'medal-tshirt';
 const blank = () => ({
   id: PKG_ID,
   kind: 'medal_tshirt',
+  compareAtPrice: '',
   label: 'Medal + Premium T-Shirt',
   badge: 'PREMIUM RACE KIT',
   description: '',
@@ -87,7 +88,11 @@ export default function EventPackagesPage() {
     const found = (r.packages || []).find((p) => p.id === PKG_ID);
     setServerPkg(found || null);
     if (found) {
-      setPkg({ ...blank(), ...found, product: { ...blank().product, ...(found.product || {}) } });
+      setPkg({
+        ...blank(), ...found,
+        compareAtPrice: found.compareAtPrice || '',
+        product: { ...blank().product, ...(found.product || {}) },
+      });
       setSizes((found.sizes || []).map((s) => ({ ...s })));
       setSold(found.sold || 0);
     } else {
@@ -149,6 +154,7 @@ export default function EventPackagesPage() {
     const cfg = await adminAPI.packages.saveConfig(id, [{
       ...pkg,
       price,
+      compareAtPrice: Number(pkg.compareAtPrice) || 0,
       sortOrder: 1,
       requiresSize: true,
       product: {
@@ -257,6 +263,41 @@ export default function EventPackagesPage() {
           Coupons and referral codes apply to the medal part (₹{medalPrice}) only,
           not to the T-shirt.
         </p>
+
+        {/* ── Kaata hua daam ──
+            Khali rehna hi default hai. Mann se number daal kar
+            "SAVE ₹300" dikhana misleading pricing hai — isliye
+            yahan saaf likha hai ki kab bharna hai. */}
+        <div className="mt-5 pt-4 border-t border-gray-100">
+          <label className="block text-sm font-semibold text-gray-700 mb-1">
+            Reference price to show crossed out{' '}
+            <span className="font-normal text-gray-400">(optional)</span>
+          </label>
+          <input
+            type="number"
+            value={pkg.compareAtPrice}
+            onChange={(e) => setP('compareAtPrice', e.target.value)}
+            placeholder="Leave blank"
+            className="w-full border-2 border-gray-200 rounded-xl px-4 py-2.5 outline-none focus:border-gray-400"
+          />
+          {Number(pkg.compareAtPrice) > 0 && Number(pkg.compareAtPrice) <= (Number(pkg.price) || 0) ? (
+            <p className="text-xs text-red-600 mt-2 font-semibold">
+              This must be higher than ₹{Number(pkg.price) || 0} to make sense. It will not be shown.
+            </p>
+          ) : Number(pkg.compareAtPrice) > 0 ? (
+            <p className="text-xs text-gray-600 mt-2">
+              Runners will see <s>₹{Number(pkg.compareAtPrice)}</s> ₹{Number(pkg.price) || 0} and
+              {' '}<strong>SAVE ₹{Number(pkg.compareAtPrice) - (Number(pkg.price) || 0)}</strong>.
+            </p>
+          ) : null}
+          <p className="text-xs text-gray-400 mt-2 leading-relaxed">
+            Only fill this in if the kit was genuinely sold at that price before,
+            or it is your supplier&apos;s real MRP. A made-up crossed-out price is
+            misleading pricing — and runners notice. Left blank, nothing is
+            crossed out and the card simply says the T-shirt costs
+            ₹{Math.max(0, (Number(pkg.price) || 0) - medalPrice)} more than Medal Only.
+          </p>
+        </div>
       </section>
 
       {/* ══ What runners see ══ */}
