@@ -1,3 +1,5 @@
+export const revalidate = 300;
+
 import Link from "next/link";
 import { storyCss } from "./theme";
 import StoriesBrowser from "./StoriesBrowser";

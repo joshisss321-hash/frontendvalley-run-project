@@ -1,3 +1,5 @@
+export const revalidate = 300;
+
 import StoryView from "./StoryView";
 
 /* Ye SERVER component hai — jaan-bujh kar.
