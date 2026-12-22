@@ -273,13 +273,28 @@ export default function DesignsPanel({ eventId, packageId, pkg, onSaved }) {
           )}
 
           {/* Sizes */}
-          <p className="text-sm font-semibold text-gray-700 mt-5 mb-2">
+          <p className="text-sm font-semibold text-gray-700 mt-5 mb-1">
             Sizes &amp; stock <span className="font-normal text-gray-400">(for this design only)</span>
           </p>
+          <p className="text-xs text-gray-400 mb-2">
+            A size needs <strong>both</strong> — on sale, and stock above 0.
+          </p>
           <div className="space-y-2">
-            {(draft._sizes || []).map((s, i) => (
+            {(draft._sizes || []).map((s, i) => {
+              /* Tick lagi par stock 0 — wahi uljhan jo pehle design
+                 par hoti hai. Size chalu dikhti hai par site par
+                 aati nahi. */
+              const onButEmpty = s.isActive !== false && !(Number(s.stock) > 0);
+              return (
               <div key={s.label} className="grid grid-cols-2 sm:grid-cols-[1fr_90px_70px_70px_90px] gap-2 items-center">
-                <span className="font-bold text-gray-900">{s.label}</span>
+                <span className="font-bold text-gray-900">
+                  {s.label}
+                  {onButEmpty && (
+                    <span className="block sm:inline sm:ml-2 text-[11px] font-bold text-amber-700">
+                      ⚠ 0 stock
+                    </span>
+                  )}
+                </span>
                 <input type="number" min={0} value={s.stock}
                   onChange={(e) => setDraft((d) => ({
                     ...d, _sizes: d._sizes.map((x, j) => (j === i ? { ...x, stock: e.target.value } : x)),
@@ -298,7 +313,8 @@ export default function DesignsPanel({ eventId, packageId, pkg, onSaved }) {
                   <span className="text-gray-500">On sale</span>
                 </label>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <label className="flex items-start gap-3 mt-5 cursor-pointer">

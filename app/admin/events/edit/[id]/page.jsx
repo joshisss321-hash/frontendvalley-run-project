@@ -21,6 +21,7 @@ export default function EditEventPage() {
     gallery: [],
     active: true,             // ✅ correct field name
     isPrevious: false,        // ✅ NEW
+    displayOrder: 0,          // site par kaunsa event upar
     isRegistrationOpen: true, // ✅ NEW
 
     // Streak challenge — purane events "distance" hi rahenge
@@ -59,6 +60,7 @@ export default function EditEventPage() {
           gallery:             ev.gallery             || [],
           active:              ev.active              ?? true,
           isPrevious:          ev.isPrevious          ?? false,
+          displayOrder:        ev.displayOrder        ?? 0,
           isRegistrationOpen:  ev.isRegistrationOpen  ?? true,
 
           challengeType:     ev.challengeType     || 'distance',
@@ -148,6 +150,9 @@ export default function EditEventPage() {
         // Early bird us din raat 11:59 PM IST tak — uske baad naya daam
         priceIncreaseAt: endOfDayIST(formData.priceIncreaseAt),
         priceAfter: formData.priceAfter === '' ? null : Number(formData.priceAfter),
+        /* Number banakar bhejo — input string deta hai, aur Mongo
+           mein "2" aur 2 alag sort hote hain */
+        displayOrder: Number(formData.displayOrder) || 0,
         // Chuni hui tareekh = us din raat 11:59 PM IST tak (pehle subah 5:30 ho jaata tha)
         registrationDeadline: endOfDayIST(formData.registrationDeadline),
         submissionDeadline:   endOfDayIST(formData.submissionDeadline),
@@ -515,6 +520,30 @@ export default function EditEventPage() {
                 </div>
               </div>
             </label>
+
+            {/* ── Site par kram ──
+                Chhota number upar. Sab 0 par rahenge to kram aaj
+                jaisa hi rahega (jo baad mein bana wo upar) — isliye
+                ye sirf tab bharna hai jab kisi event ko khaaskar
+                upar ya neeche rakhna ho. */}
+            <div style={{ marginTop: 8 }}>
+              <label style={{ display: 'block', color: '#fff', fontWeight: 600, marginBottom: 4 }}>
+                Position on the site
+              </label>
+              <input
+                type="number"
+                name="displayOrder"
+                value={formData.displayOrder}
+                onChange={handleChange}
+                style={{ width: 140 }}
+              />
+              <div style={{ color: '#888', fontSize: 12, marginTop: 4, lineHeight: 1.5 }}>
+                Lower number shows higher up. Put <strong>1</strong> on the event
+                you want at the top, <strong>2</strong> on the next one, and so on.
+                Leave everything at <strong>0</strong> and the newest event stays
+                on top, as it does today.
+              </div>
+            </div>
 
           </div>
         </div>

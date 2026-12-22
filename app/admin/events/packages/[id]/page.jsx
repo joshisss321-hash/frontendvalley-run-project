@@ -482,9 +482,12 @@ export default function EventPackagesPage() {
       <section className="bg-white rounded-2xl border border-gray-200 p-5 mb-5">
         <h2 className="font-bold text-gray-900 mb-1">Sizes &amp; stock</h2>
         <p className="text-xs text-gray-500 mb-4 leading-relaxed">
-          Stock drops only after a payment actually succeeds. &ldquo;Held&rdquo;
-          is runners who are paying right now — those are released
-          automatically after 20 minutes if the payment never completes.
+          A size shows to runners only when it is <strong>on sale</strong> and
+          has <strong>stock above 0</strong> — ticking the box on its own is not
+          enough. Stock drops only after a payment actually succeeds.
+          &ldquo;Held&rdquo; is runners who are paying right now — those are
+          released automatically after 20 minutes if the payment never
+          completes.
         </p>
 
         <div className="space-y-2">
@@ -492,9 +495,22 @@ export default function EventPackagesPage() {
             <span>Size</span><span>Stock</span><span>Held</span><span>Sold</span><span>On sale</span>
           </div>
 
-          {sizes.map((s, i) => (
+          {sizes.map((s, i) => {
+            /* Tick lagi hai par stock 0 — ye sabse aam uljhan hai.
+               Admin ko lagta hai size chalu kar di, aur site par wo
+               phir bhi nahi dikhti. Pehle UI iske baare mein kuch
+               bolti hi nahi thi. */
+            const onButEmpty = s.isActive !== false && !(Number(s.stock) > 0);
+            return (
             <div key={s.label} className="grid grid-cols-2 sm:grid-cols-[1fr_90px_70px_70px_80px] gap-2 items-center">
-              <span className="font-bold text-gray-900">{s.label}</span>
+              <span className="font-bold text-gray-900">
+                {s.label}
+                {onButEmpty && (
+                  <span className="block sm:inline sm:ml-2 text-[11px] font-bold text-amber-700">
+                    ⚠ 0 stock — runners will not see this size
+                  </span>
+                )}
+              </span>
               <input
                 type="number"
                 min={0}
@@ -518,7 +534,8 @@ export default function EventPackagesPage() {
                 <span className="sm:hidden text-gray-500">On sale</span>
               </label>
             </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
