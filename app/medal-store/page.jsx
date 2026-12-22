@@ -202,11 +202,10 @@ function MedalCard({ m }) {
               onError={() => setBroken(true)} />
           : <div className="ms-noimg">🏅</div>}
 
-        {/* Sirf tab jab sach mein kam bache hon — har card par
-            "hurry" likhna jhooth hai aur log use pehchan lete hain */}
-        {m.left !== null && m.left <= 5 && (
-          <span className="ms-tag">Only {m.left} left</span>
-        )}
+        {/* Pehle yahan "Only N left" ka laal badge tha. Hata diya —
+            listing par wo sirf dabav banata tha. Bacha hua stock
+            detail page par ab bhi likha hai, jahan khareedne ka
+            faisla hota hai. */}
       </div>
 
       <div className="ms-card-body">

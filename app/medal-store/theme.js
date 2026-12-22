@@ -110,9 +110,6 @@ export const medalCss = `
   .ms-mrp { font-size: 13px; color: ${C.faint}; text-decoration: line-through; }
   .ms-off { font-size: 11px; font-weight: 800; color: ${C.green}; }
 
-  .ms-tag { position: absolute; top: 10px; left: 10px; font-size: 10px; font-weight: 800;
-            letter-spacing: .8px; text-transform: uppercase; padding: 5px 10px;
-            border-radius: 100px; background: ${C.red}; color: #fff; }
 
   /* ── Buttons ── */
   .ms-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
