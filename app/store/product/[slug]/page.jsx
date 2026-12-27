@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
 import Link from "next/link";
+import { useParams } from "next/navigation";
+import { cartAdd } from "@/lib/storeCart";
 import { storeAPI, rupees } from "@/lib/storeApi";
 import { C } from "../../theme";
 import { StorePage, StoreClosed, ProductCard } from "../../StoreChrome";
@@ -19,6 +20,7 @@ export default function ProductDetail() {
   const [img, setImg] = useState(0);
   const [variant, setVariant] = useState(null);
   const [qty, setQty] = useState(1);
+  const [msg, setMsg] = useState(null);     // cart mein daalne ka jawab
 
   useEffect(() => {
     (async () => {
@@ -124,7 +126,7 @@ export default function ProductDetail() {
                 <div className="vs-eyebrow" style={{ marginBottom: 10 }}>📍 {p.sourceRegion}</div>
               )}
 
-              <h1 style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-1.1px", lineHeight: 1.15, color: C.ink, margin: 0 }}>
+              <h1 className="vs-h1" style={{ fontSize: "clamp(30px, 3.2vw, 40px)" }}>
                 {p.name}
               </h1>
 
@@ -193,21 +195,52 @@ export default function ProductDetail() {
                 </span>
               </div>
 
-              {/* ── Kharidna ──
-                  Cart agle phase mein banega. Jhootha button dikhane se behtar
-                  hai saaf likhna ki abhi nahi khul raha. */}
+              {/* ── Kharidna ── */}
               <button
-                disabled
-                title="Checkout abhi ban raha hai"
-                className="vs-btn"
+                disabled={!canBuy}
+                onClick={() => {
+                  /* Variant wale product par size chune bina add
+                     karne dena sabse aam galti hai — backend bhi
+                     mana karta hai, par yahan rokna behtar hai. */
+                  if (hasVariants && !chosen) {
+                    setMsg({ bad: true, text: "Please choose an option first." });
+                    return;
+                  }
+                  const r = cartAdd(p, chosen, qty);
+                  setMsg(r.ok
+                    ? { bad: false, text: `Added to your cart — ${qty} × ${p.name}${chosen ? ` (${chosen.label})` : ""}` }
+                    : { bad: true, text: r.reason });
+                }}
+                className="vs-btn vs-btn-primary"
                 style={{
-                  marginTop: 22, width: "100%", background: C.sand, color: C.muted,
-                  cursor: "not-allowed", border: `1.5px dashed ${C.line}`,
+                  marginTop: 22, width: "100%",
+                  opacity: canBuy ? 1 : .45,
+                  cursor: canBuy ? "pointer" : "not-allowed",
                 }}>
-                Add to Cart — coming soon
+                {canBuy ? "Add to cart" : "Out of stock"}
               </button>
-              <div style={{ fontSize: 12.5, color: C.muted, marginTop: 9, textAlign: "center" }}>
-                Online ordering opens shortly. {settings.supportPhone ? `Until then, call ${settings.supportPhone}.` : ""}
+
+              {msg && (
+                <div style={{
+                  marginTop: 11, padding: "10px 13px", borderRadius: 10, fontSize: 13.5, lineHeight: 1.6,
+                  background: msg.bad ? "#fef2f2" : "#f0fdf4",
+                  border: `1px solid ${msg.bad ? "#fecaca" : "#86efac"}`,
+                  color: msg.bad ? "#b91c1c" : "#166534",
+                }}>
+                  {msg.text}
+                  {!msg.bad && (
+                    <>
+                      {" "}
+                      <Link href="/store/cart" style={{ color: C.forest, fontWeight: 700 }}>
+                        Go to cart →
+                      </Link>
+                    </>
+                  )}
+                </div>
+              )}
+
+              <div style={{ fontSize: 12.5, color: C.muted, marginTop: 10, textAlign: "center" }}>
+                Secure payment by Razorpay. {settings.supportPhone ? `Questions? ${settings.supportPhone}` : ""}
               </div>
 
               {/* ── Detail ── */}
@@ -216,7 +249,7 @@ export default function ProductDetail() {
                 <Detail label="Ingredients" value={p.ingredients} />
                 <Detail label="Storage" value={p.storage} />
                 <Detail label="Shelf life" value={p.shelfLife} />
-                <Detail label="Shipping" value={p.shippingNote || shippingLine(settings)} />
+                <Detail label="Shipping" value={p.shippingNote || shippingLine(settings, p)} />
                 <Detail
                   label="Returns"
                   value={p.isReturnable ? (p.returnNote || settings.returnPolicy) : "This item cannot be returned once delivered."}
@@ -284,8 +317,17 @@ const Detail = ({ label, value }) => {
   );
 };
 
-/* Shipping ki baat settings se — jhoothi "guaranteed delivery" kabhi nahi */
-const shippingLine = (s) => {
+/* Shipping ki baat settings se — jhoothi "guaranteed delivery" kabhi nahi.
+
+   ⚠️ Product ka apna niyam pehle dekha jaata hai.
+
+   Medals par shipping hamesha free hai (category ka niyam, dekhein
+   utils/store/shipping.js). Agar yahan sirf store ki aam setting
+   dikhate, to medal ke page par "₹1,500 se upar free" likha aata —
+   jo galat hai, kyunki medal har haal mein free jaata hai. Customer
+   ko lagta ki use aur khareedna padega. */
+const shippingLine = (s, product) => {
+  if (product?.freeShipping) return "Free shipping on this item.";
   if (!s) return "";
   if (s.shippingMode === "free") return "Free shipping on all orders.";
   if (s.freeShippingOver > 0) return `Free shipping on orders above ${rupees(s.freeShippingOver)}.`;

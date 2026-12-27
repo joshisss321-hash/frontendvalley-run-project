@@ -141,6 +141,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import RewardsBanner from "../../components/RewardsBanner";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "../../components/Navbar";
@@ -333,6 +334,22 @@ export default function ChallengeDetailPage() {
                     </span>
                   </button>
                 )}
+
+                {/* ── Lautne wale runner ka reward ──
+
+                    Ye upar wale laal button ke NEECHE hai, aur
+                    jaan-boojh kar shaant rang mein. Naye runner ke
+                    liye ye kaam ka nahi hai — uska raasta upar wala
+                    button hi hai. Ispar banner lagate to naya banda
+                    pehle "16% off" padhta, phir pata chalta ki wo
+                    uske liye hai hi nahi.
+
+                    Component khud tay karta hai ki dikhna hai ya
+                    nahi: campaign band ho, ya ye event us campaign
+                    mein na ho, to kuch render nahi hota. */}
+                <div className="mt-5 w-full max-w-md mx-auto text-left">
+                  <RewardsBanner variant="event" eventSlug={slug} />
+                </div>
               </div>
             )}
           </div>

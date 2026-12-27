@@ -12,20 +12,39 @@ export default function StoreHome() {
 
   useEffect(() => {
     (async () => {
-      const [settings, cats, products, banners] = await Promise.all([
-        storeAPI.settings(),
-        storeAPI.categories(),
-        storeAPI.products({ limit: 8 }),
-        storeAPI.banners(),
-      ]);
+      /* ⚠️ Har row apni alag call karti hai (`flag=`), ek hi list
+         chhaan kar nahi.
+
+         Pehle sab kuch `products({ limit: 8 })` se aata tha aur
+         rows usi 8 mein se chhanti thin. Matlab agar featured
+         product list mein 9ve number par hota, to "Featured" row
+         KHALI dikhti — jabki admin ne nishaan laga rakha hota.
+         Admin ko lagta ki flag kaam hi nahi kar raha.
+
+         Ab server flag se chhaanta hai, poore catalogue par. */
+      const [settings, cats, featured, best, fresh, offers, any, banners] =
+        await Promise.all([
+          storeAPI.settings(),
+          storeAPI.categories(),
+          storeAPI.products({ flag: "featured",   limit: 8 }),
+          storeAPI.products({ flag: "bestseller", limit: 8 }),
+          storeAPI.products({ flag: "new",        limit: 8 }),
+          storeAPI.products({ flag: "offer",      limit: 8 }),
+          storeAPI.products({ limit: 8 }),
+          storeAPI.banners(),
+        ]);
 
       if (settings?.disabled) { setClosed(settings.message); return; }
 
       setData({
-        settings: settings?.settings || {},
-        categories: cats?.categories || [],
-        products: products?.products || [],
-        banners: banners?.banners || [],
+        settings:    settings?.settings || {},
+        categories:  cats?.categories || [],
+        featured:    featured?.products || [],
+        bestSellers: best?.products || [],
+        newArrivals: fresh?.products || [],
+        offers:      offers?.products || [],
+        products:    any?.products || [],
+        banners:     banners?.banners || [],
       });
     })();
   }, []);
@@ -33,10 +52,8 @@ export default function StoreHome() {
   if (closed) return <StoreClosed message={closed} />;
   if (!data) return <Loading />;
 
-  const { settings, categories, products, banners } = data;
-  const featured = products.filter((p) => p.isFeatured);
-  const bestSellers = products.filter((p) => p.isBestSeller);
-  const newArrivals = products.filter((p) => p.isNewArrival);
+  const { settings, categories, products, banners,
+          featured, bestSellers, newArrivals, offers } = data;
   const strip = banners.filter((b) => b.placement !== "hero");
 
   return (
@@ -53,38 +70,51 @@ export default function StoreHome() {
           </>
         )}
 
-        <div className="vs-wrap" style={{ position: "relative", padding: "104px 24px 96px" }}>
-          <div style={{ maxWidth: 650 }}>
+        {/* Editorial hero — bahut khuli jagah, serif heading, ek saaf
+            CTA. Do-teen button aur chamakte badge yahan nahi: wo
+            bazaar jaisa lagta hai, boutique jaisa nahi. */}
+        <div className="vs-wrap" style={{ position: "relative", padding: "132px 32px 124px" }}>
+          <div style={{ maxWidth: 720 }}>
             <span className="vs-eyebrow" style={{ color: C.goldPale }}>
-              Authentic Pahadi Products
+              Valley Store
             </span>
-            <h1 className="vs-hero-h1" style={{
-              fontSize: 56, fontWeight: 900, letterSpacing: "-2.2px", lineHeight: 1.05,
-              color: "#fff", margin: "14px 0 0",
-            }}>
-              {settings.heroHeading || "Bring the Goodness of the Himalayas Home."}
+
+            <h1 className="vs-display" style={{ color: "#fff", marginTop: 22 }}>
+              {settings.heroHeading || "Discover Something Exceptional."}
             </h1>
-            <p style={{ fontSize: 16.5, lineHeight: 1.78, color: "rgba(255,255,255,.82)", marginTop: 20, maxWidth: 540 }}>
+
+            {/* Brand ki ek line — hamesha, settings se nahi. Yahi
+                dukaan ki pehchaan hai. */}
+            <div style={{
+              fontFamily: "var(--vs-serif)", fontStyle: "italic",
+              fontSize: "clamp(17px, 2vw, 22px)", color: C.goldPale,
+              marginTop: 18, letterSpacing: ".2px",
+            }}>
+              Curated Lifestyle. Rooted in the Himalayas.
+            </div>
+
+            <p style={{
+              fontSize: 16.5, lineHeight: 1.85, color: "rgba(255,255,255,.76)",
+              marginTop: 26, maxWidth: 520,
+            }}>
               {settings.heroSubtext ||
-                "Discover authentic Pahadi products, local flavours and traditional goodness from the mountains of Uttarakhand."}
+                "Thoughtfully curated products inspired by quality, craftsmanship and the spirit of the Himalayas."}
             </p>
 
-            <div style={{ display: "flex", gap: 13, marginTop: 34, flexWrap: "wrap" }}>
-              <Link href={settings.heroCtaLink || "/store/search"} className="vs-btn"
+            <div style={{ display: "flex", gap: 14, marginTop: 42, flexWrap: "wrap" }}>
+              <a href="#categories" className="vs-btn"
                 style={{ background: C.goldPale, color: C.forestDeep }}>
-                {settings.heroCtaText || "Shop All Products"} →
+                Explore Collections
+              </a>
+              <Link href="/store/search" className="vs-btn"
+                style={{ background: "transparent", color: "#fff",
+                         border: "1px solid rgba(255,255,255,.35)" }}>
+                View all products
               </Link>
-              {categories.length > 0 && (
-                <a href="#categories" className="vs-btn"
-                  style={{ background: "rgba(255,255,255,.12)", color: "#fff", border: "1.5px solid rgba(255,255,255,.3)" }}>
-                  Explore Pahadi Goodness
-                </a>
-              )}
             </div>
           </div>
         </div>
 
-        <style>{`@media(max-width:760px){ .vs-hero-h1{ font-size:36px!important; letter-spacing:-1px!important } }`}</style>
       </section>
 
       {/* ═══ TRUST STRIP ═══
@@ -92,18 +122,22 @@ export default function StoreHome() {
           jab tak certificate na ho, kabhi nahi. */}
       <div style={{ background: C.white, borderBottom: `1px solid ${C.line}` }}>
         <div className="vs-wrap" style={{
-          display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))",
-          gap: 16, padding: "22px 24px",
+          display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))",
+          gap: 10, padding: "30px 32px",
         }}>
           {[
-            ["🏔️", "Pahadi Products"],
-            ["📋", "Transparent Details"],
-            ["🔒", "Secure Checkout"],
-            ["📦", "Delivery Support"],
-          ].map(([icon, text]) => (
-            <div key={text} style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "center" }}>
-              <span style={{ fontSize: 19 }}>{icon}</span>
-              <span style={{ fontSize: 13, fontWeight: 700, color: C.ink }}>{text}</span>
+            "Sourced in the Himalayas",
+            "Honest product details",
+            "Secure checkout",
+            "Tracked delivery",
+          ].map((text) => (
+            <div key={text} style={{ textAlign: "center" }}>
+              <span style={{
+                fontSize: 10.5, fontWeight: 600, letterSpacing: 1.8,
+                textTransform: "uppercase", color: C.muted,
+              }}>
+                {text}
+              </span>
             </div>
           ))}
         </div>
@@ -134,34 +168,74 @@ export default function StoreHome() {
       {categories.length > 0 && (
         <section className="vs-section" id="categories">
           <div className="vs-wrap">
-            <span className="vs-eyebrow">Shop by Category</span>
-            <h2 className="vs-h2">Straight from the mountains</h2>
+            <div style={{ maxWidth: 560, marginBottom: 54 }}>
+              <span className="vs-eyebrow">The Collections</span>
+              <h2 className="vs-h2">Four ways into the valley.</h2>
+              <p className="vs-lead">
+                Each collection is small on purpose. We would rather carry a few
+                things worth keeping than a catalogue of everything.
+              </p>
+            </div>
 
             <div style={{
-              display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(248px,1fr))",
-              gap: 20, marginTop: 36,
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit,minmax(252px,1fr))",
+              gap: 22,
             }}>
               {categories.map((cat) => (
                 <Link key={cat._id} href={`/store/category/${cat.slug}`} className="vs-cat">
-                  {cat.image
-                    ? <img src={cat.image} alt={cat.imageAlt || cat.name} loading="lazy" />
-                    : <div style={{ width: "100%", height: "100%", background: C.sand, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 40 }}>🧺</div>}
+                  {cat.image ? (
+                    <img src={cat.image} alt={cat.imageAlt || cat.name} loading="lazy" />
+                  ) : (
+                    /* ⚠️ Photo nahi hai — koi stock photo nahi daali
+                       jaa rahi. Saaf, shaant placeholder: category ka
+                       pehla akshar. Jhooth bolne se behtar hai khali
+                       dikhna. */
+                    <div style={{
+                      width: "100%", height: "100%",
+                      background: `linear-gradient(160deg, ${C.sand} 0%, ${C.cream} 100%)`,
+                      display: "grid", placeItems: "center",
+                    }}>
+                      <span style={{
+                        fontFamily: "var(--vs-serif)", fontSize: 72,
+                        color: C.goldPale, lineHeight: 1,
+                      }}>
+                        {cat.name.charAt(0)}
+                      </span>
+                    </div>
+                  )}
 
                   <div style={{
                     position: "absolute", inset: 0,
-                    background: "linear-gradient(to top, rgba(13,59,32,.9) 0%, rgba(13,59,32,.1) 62%)",
-                    display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: 18,
+                    background: "linear-gradient(to top, rgba(13,59,32,.92) 4%, rgba(13,59,32,.34) 44%, transparent 72%)",
+                    display: "flex", flexDirection: "column", justifyContent: "flex-end",
+                    padding: 24,
                   }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: "#fff", letterSpacing: "-.3px" }}>
+                    <div style={{
+                      fontFamily: "var(--vs-serif)", fontWeight: 500,
+                      fontSize: 25, lineHeight: 1.16, color: "#fff",
+                      letterSpacing: "-.3px",
+                    }}>
                       {cat.name}
                     </div>
+
                     {cat.description && (
-                      <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.78)", marginTop: 4, lineHeight: 1.5 }}>
+                      <div style={{
+                        fontSize: 12.5, color: "rgba(255,255,255,.72)",
+                        marginTop: 8, lineHeight: 1.6,
+                      }}>
                         {cat.description}
                       </div>
                     )}
-                    <div style={{ fontSize: 11.5, color: C.goldPale, marginTop: 7, fontWeight: 700 }}>
-                      {cat.productCount} {cat.productCount === 1 ? "product" : "products"}
+
+                    <div style={{
+                      marginTop: 16, fontSize: 10.5, fontWeight: 600,
+                      letterSpacing: 1.6, textTransform: "uppercase",
+                      color: C.goldPale, display: "flex",
+                      alignItems: "center", gap: 8,
+                    }}>
+                      Explore
+                      <span aria-hidden="true" style={{ fontSize: 13 }}>→</span>
                     </div>
                   </div>
                 </Link>
@@ -171,13 +245,20 @@ export default function StoreHome() {
         </section>
       )}
 
-      <Row title="Featured" heading="Picked for you" items={featured} />
-      <Row title="Best Sellers" heading="What people buy most" items={bestSellers} alt />
-      <Row title="New Arrivals" heading="Fresh from the valley" items={newArrivals} />
+      <Row title="Featured" heading="Chosen with care." items={featured} href="/store/search?flag=featured" />
+      <Row title="Best Sellers" heading="What people keep coming back for." items={bestSellers} href="/store/search?flag=bestseller" alt />
+      <Row title="New Arrivals" heading="Just arrived." items={newArrivals} href="/store/search?flag=new" />
 
-      {/* Koi khaas tag nahi laga — to jo hai wahi dikha do */}
-      {featured.length === 0 && bestSellers.length === 0 && newArrivals.length === 0 && (
-        <Row title="Our Products" heading="From our mountains" items={products} />
+      {/* Special Offers — "offer" ka koi flag nahi hota. Ye wahi
+          products hain jinka MRP asli daam se zyada hai, yaani
+          chhoot sach much hai. Jhootha "SALE" kabhi nahi. */}
+      <Row title="Special Offers" heading="Worth a second look." items={offers} href="/store/search?flag=offer" alt />
+
+      {/* Koi khaas nishaan laga hi nahi — to jo hai wahi dikha do,
+          warna poora page khali lagta hai */}
+      {featured.length === 0 && bestSellers.length === 0 &&
+       newArrivals.length === 0 && offers.length === 0 && (
+        <Row title="The Collection" heading="Everything we carry." items={products} href="/store/search" />
       )}
 
       {/* ═══ STORY ═══ */}
@@ -188,9 +269,9 @@ export default function StoreHome() {
             gap: 46, alignItems: "center",
           }} >
             <div>
-              <span className="vs-eyebrow" style={{ color: C.goldPale }}>Our Pahadi Story</span>
+              <span className="vs-eyebrow" style={{ color: C.goldPale }}>Our Story</span>
               <h2 className="vs-h2" style={{ color: "#fff" }}>
-                {settings.storyHeading || "From Our Mountains to Your Home."}
+                {settings.storyHeading || "Curated Lifestyle. Rooted in the Himalayas."}
               </h2>
               {settings.storyBody && (
                 <p style={{ fontSize: 15.5, lineHeight: 1.85, color: "rgba(255,255,255,.8)", marginTop: 18, whiteSpace: "pre-line" }}>
@@ -223,21 +304,33 @@ export default function StoreHome() {
 }
 
 /* ── Ek product row ── */
-function Row({ title, heading, items, alt }) {
+function Row({ title, heading, items, href = "/store/search", alt }) {
   if (!items?.length) return null;
   return (
     <section className="vs-section" style={alt ? { background: C.white } : undefined}>
       <div className="vs-wrap">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
+        <div style={{
+          display: "flex", justifyContent: "space-between", alignItems: "flex-end",
+          gap: 20, flexWrap: "wrap",
+          borderBottom: `1px solid ${C.line}`, paddingBottom: 20,
+        }}>
           <div>
             <span className="vs-eyebrow">{title}</span>
-            <h2 className="vs-h2">{heading}</h2>
+            <h2 className="vs-h2" style={{ marginTop: 10 }}>{heading}</h2>
           </div>
-          <Link href="/store/search" style={{ fontSize: 13.5, fontWeight: 700, color: C.forest, textDecoration: "none", whiteSpace: "nowrap" }}>
-            View all →
+          <Link
+            href={href}
+            style={{
+              fontSize: 10.5, fontWeight: 600, letterSpacing: 1.6,
+              textTransform: "uppercase", color: C.forest,
+              textDecoration: "none", whiteSpace: "nowrap",
+              borderBottom: `1px solid ${C.goldPale}`, paddingBottom: 3,
+            }}
+          >
+            View all
           </Link>
         </div>
-        <div className="vs-grid" style={{ marginTop: 34 }}>
+        <div className="vs-grid" style={{ marginTop: 40 }}>
           {items.slice(0, 8).map((p) => <ProductCard key={p._id} p={p} />)}
         </div>
       </div>

@@ -120,20 +120,48 @@
 import Link from "next/link";
 import { useState } from "react";
 import Image from "next/image"; // import Image for logo
+import { useStoreCart } from "@/lib/storeCart";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
 
+  /* ⚠️ "Medal Store" yahan se hata diya gaya hai.
+
+     Ab ek hi dukaan hai — Valley Store. Medals uski
+     "Medals & Collectibles" category hain. Purana /medal-store
+     link ab bhi chalta hai (next.config.js ka redirect), par
+     customer ko wo naam kahin nahi dikhta.
+
+     Shop ek dropdown hai, alag-alag link nahi: 8 link + cart
+     1200px par do line mein wrap ho rahe the. */
   const links = [
     { name: "Home", href: "/" },
-    // { name: "Challenges", href: "/challenges" },
     { name: "Gallery", href: "/gallery" },
     { name: "Inspiring Stories", href: "/stories" },
-    { name: "Medal Store", href: "/medal-store" },
-  { name: "Leaderboard", href: "/leaderboard" },
+    { name: "Leaderboard", href: "/leaderboard" },
     { name: "About", href: "/about" },
+  ];
+
+  /* ⚠️ "My Rewards" ko flat list mein nahi daala.
+
+     Upar wala comment khud batata hai ki 8 link + cart 1200px par
+     do line mein wrap ho rahe the, aur usi wajah se Shop dropdown
+     bana. Saatwan link jodte to wahi dikkat lautti.
+
+     Isliye "My Profile" ko dropdown bana diya — bilkul Shop wale
+     pattern par. Nav ki chaudai utni hi rehti hai, aur rewards
+     desktop par ek click mein mil jaata hai. */
+  const accountLinks = [
     { name: "My Profile", href: "/profile" },
-    // { name: "Premium Registration", href: "/premium-registration" },
+    { name: "ValleyRun Rewards", href: "/profile?tab=reward" },
+  ];
+
+  const shopLinks = [
+    { name: "Explore Valley Store",        href: "/store" },
+    { name: "Medals & Collectibles",       href: "/store/category/medals-collectibles" },
+    { name: "Clothing & Apparel",          href: "/store/category/clothing-apparel" },
+    { name: "Valley Pure",                 href: "/store/category/valley-pure" },
+    { name: "Wellness & Natural Products", href: "/store/category/wellness-natural" },
   ];
 
   return (
@@ -160,17 +188,27 @@ export default function Navbar() {
         </button>
 
         {/* Desktop menu */}
-        <ul className="hidden md:flex gap-6 text-gray-800 font-semibold">
-          {links.map((l) => (
+        <ul className="hidden md:flex gap-5 lg:gap-6 items-center text-gray-800 font-semibold">
+          {links.slice(0, 3).map((l) => (
             <li key={l.name}>
-              <Link
-                href={l.href}
-                className="hover:text-red-600 transition-colors duration-200"
-              >
+              <Link href={l.href} className="hover:text-red-600 transition-colors duration-200">
                 {l.name}
               </Link>
             </li>
           ))}
+
+          <li><ShopMenu items={shopLinks} /></li>
+
+          {links.slice(3).map((l) => (
+            <li key={l.name}>
+              <Link href={l.href} className="hover:text-red-600 transition-colors duration-200">
+                {l.name}
+              </Link>
+            </li>
+          ))}
+
+          <li><AccountMenu items={accountLinks} /></li>
+          <li><StoreCartIcon /></li>
         </ul>
 
         {/* Mobile dropdown menu */}
@@ -187,9 +225,195 @@ export default function Navbar() {
                 </Link>
               </li>
             ))}
+            {/* Mobile par dropdown ki jagah seedhi list — chhoti
+                screen par menu ke andar menu kholna takleef deta hai */}
+            <li className="pt-2 mt-1 border-t border-gray-100">
+              <div className="text-[11px] font-bold tracking-wider uppercase text-gray-400 py-1">
+                Shop
+              </div>
+            </li>
+            {shopLinks.map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  className="block text-gray-800 font-semibold py-2 pl-3 hover:text-red-600 transition-colors duration-200"
+                  onClick={() => setOpen(false)}
+                >
+                  {l.name}
+                </Link>
+              </li>
+            ))}
+
+            {/* Account — mobile par bhi seedhi list, nested menu nahi */}
+            <li className="pt-2 mt-1 border-t border-gray-100">
+              <div className="text-[11px] font-bold tracking-wider uppercase text-gray-400 py-1">
+                Account
+              </div>
+            </li>
+            {accountLinks.map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  className="block text-gray-800 font-semibold py-2 pl-3 hover:text-red-600 transition-colors duration-200"
+                  onClick={() => setOpen(false)}
+                >
+                  {l.name}
+                </Link>
+              </li>
+            ))}
+
+            <li onClick={() => setOpen(false)} className="pt-2 mt-1 border-t border-gray-100">
+              <StoreCartIcon mobile />
+            </li>
           </ul>
         )}
       </nav>
     </header>
+  );
+}
+
+/* Shop ka dropdown.
+
+   Hover par khulta hai (mouse), aur keyboard se bhi — focus andar
+   aate hi khul jaata hai aur bahar jaate hi band. Sirf hover par
+   rakhne se keyboard wale ise kabhi khol hi nahi paate.
+
+   Escape se bhi band hota hai. */
+/* Account dropdown — ShopMenu ka hi dhaancha, taaki desktop par
+   dono menu bilkul ek jaise lagein aur chalein. */
+function AccountMenu({ items }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-1 font-semibold text-gray-800 hover:text-red-600 transition-colors duration-200"
+      >
+        My Profile
+        <span
+          className="text-[10px] transition-transform duration-200"
+          style={{ transform: open ? "rotate(180deg)" : "none" }}
+          aria-hidden="true"
+        >
+          ▼
+        </span>
+      </button>
+
+      {open && (
+        <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 z-50" role="menu">
+          <div className="min-w-[200px] bg-white rounded-xl shadow-xl border border-gray-100 py-2 overflow-hidden">
+            {items.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="block px-4 py-2.5 text-[14px] font-semibold text-gray-700 hover:bg-gray-50 hover:text-red-600 transition-colors"
+              >
+                {l.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ShopMenu({ items }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-1 font-semibold text-gray-800 hover:text-red-600 transition-colors duration-200"
+      >
+        Shop
+        <span
+          className="text-[10px] transition-transform duration-200"
+          style={{ transform: open ? "rotate(180deg)" : "none" }}
+          aria-hidden="true"
+        >
+          ▼
+        </span>
+      </button>
+
+      {open && (
+        <div
+          className="absolute left-1/2 -translate-x-1/2 top-full pt-3 z-50"
+          role="menu"
+        >
+          <div className="min-w-[232px] bg-white rounded-xl shadow-xl border border-gray-100 py-2 overflow-hidden">
+            {items.map((l, i) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className={
+                  "block px-4 py-2.5 text-[14px] font-medium text-gray-700 hover:bg-gray-50 hover:text-red-600 transition-colors" +
+                  (i === 0 ? " font-bold text-gray-900 border-b border-gray-100 mb-1 pb-3" : "")
+                }
+              >
+                {l.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Cart ka icon — ginti ke saath.
+
+   ⚠️ Ginti tabhi dikhti hai jab wo 0 se zyada ho. Server par
+   render hote waqt localStorage hota hi nahi, to pehle render par
+   ginti 0 hoti hai aur hydration ke baad asli number aata hai —
+   "0" ek pal ko jhalak kar badal jaata, jo aankh ko kharab lagta
+   hai. */
+function StoreCartIcon({ mobile = false }) {
+  const { count } = useStoreCart();
+
+  return (
+    <Link
+      href="/store/cart"
+      aria-label={count > 0 ? `Cart, ${count} item${count === 1 ? "" : "s"}` : "Cart"}
+      className={
+        mobile
+          ? "flex items-center gap-2 text-gray-800 font-semibold py-2 hover:text-red-600"
+          : "flex items-center gap-1.5 text-gray-800 hover:text-red-600 transition-colors duration-200"
+      }
+    >
+      <span className="text-lg leading-none">🧺</span>
+      <span>Cart</span>
+      {count > 0 && (
+        <span className="ml-0.5 inline-grid place-items-center min-w-[19px] h-[19px] px-1.5 rounded-full bg-red-600 text-white text-[11px] font-black">
+          {count}
+        </span>
+      )}
+    </Link>
   );
 }

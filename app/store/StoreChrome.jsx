@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { C, storeCss } from "./theme";
-import { rupees } from "@/lib/storeApi";
+import { rupees, storeAPI } from "@/lib/storeApi";
+import { useStoreCart } from "@/lib/storeCart";
 
 /* Store ke har page ka dhaancha — header, footer, aur CSS.
    Cart ka icon jaan-bujh kar abhi NAHI hai: cart agle phase mein banega,
@@ -23,9 +25,10 @@ export function StoreHeader({ settings }) {
           </span>
         </Link>
 
-        <nav style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 13.5, fontWeight: 600 }}>
+        <nav style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 13.5, fontWeight: 600 }}>
           <Link href="/store/search" style={navLink}>All Products</Link>
           <Link href="/" style={{ ...navLink, opacity: .65 }}>Valley Run</Link>
+          <CartLink />
         </nav>
       </div>
     </header>
@@ -33,6 +36,37 @@ export function StoreHeader({ settings }) {
 }
 
 const navLink = { color: "#fff", textDecoration: "none", whiteSpace: "nowrap" };
+
+/* Cart ka icon — ginti ke saath.
+
+   Server par render hote waqt localStorage hai hi nahi, isliye
+   pehle render par ginti 0 hoti hai aur hydration ke baad asli
+   number aata hai. Isi wajah se number tabhi dikhaya jaata hai
+   jab wo 0 se zyada ho — warna "0" ek pal ko jhalak kar badal
+   jaata aur aankh ko kharab lagta. */
+function CartLink() {
+  const { count } = useStoreCart();
+
+  return (
+    <Link
+      href="/store/cart"
+      style={{ ...navLink, display: "inline-flex", alignItems: "center", gap: 7 }}
+      aria-label={count > 0 ? `Cart, ${count} item${count === 1 ? "" : "s"}` : "Cart"}
+    >
+      <span style={{ fontSize: 16, lineHeight: 1 }}>🧺</span>
+      <span>Cart</span>
+      {count > 0 && (
+        <span style={{
+          background: C.goldPale, color: C.forestDeep,
+          borderRadius: 100, minWidth: 19, height: 19, padding: "0 6px",
+          fontSize: 11, fontWeight: 900, display: "inline-grid", placeItems: "center",
+        }}>
+          {count}
+        </span>
+      )}
+    </Link>
+  );
+}
 
 export function StoreFooter({ settings }) {
   const s = settings || {};
@@ -102,10 +136,23 @@ const FootLink = ({ href, children }) => (
 );
 
 /* Poore page ka lifafa — CSS yahin se aata hai */
+/* Store ki settings — header/footer ko support email, policies
+   wagairah chahiye hoti hain. Har page apne aap mangwa le, taaki
+   naya page banate waqt ye chhoot na jaye. */
+export function useStoreSettings() {
+  const [settings, setSettings] = useState({});
+  useEffect(() => {
+    storeAPI.settings()
+      .then((r) => { if (r?.success && r.settings) setSettings(r.settings); })
+      .catch(() => {});
+  }, []);
+  return settings;
+}
+
 export function StorePage({ settings, children }) {
   return (
     <div className="vs">
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'); ${storeCss}`}</style>
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap'); ${storeCss}`}</style>
       <StoreHeader settings={settings} />
       {children}
       <StoreFooter settings={settings} />
@@ -139,34 +186,68 @@ export function ProductCard({ p }) {
   return (
     <Link href={`/store/product/${p.slug}`} className="vs-card">
       <div className="vs-card-img">
-        {p.featuredImage
-          ? <img src={p.featuredImage} alt={p.name} loading="lazy" />
-          : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34 }}>🧺</div>}
-
-        {!p.inStock && (
-          <div className="vs-badge" style={{ background: "rgba(28,25,23,.82)", color: "#fff" }}>
-            Out of stock
+        {p.featuredImage ? (
+          <img src={p.featuredImage} alt={p.name} loading="lazy" />
+        ) : (
+          /* Photo nahi hai — koi stock image nahi. Product ke naam
+             ka pehla akshar, shaant rang mein. Catalogue bhara hua
+             dikhane se behtar hai imaandar khali. */
+          <div style={{
+            width: "100%", height: "100%",
+            background: `linear-gradient(160deg, ${C.sand} 0%, ${C.cream} 100%)`,
+            display: "grid", placeItems: "center",
+          }}>
+            <span style={{
+              fontFamily: "var(--vs-serif)", fontSize: 54,
+              color: C.goldPale, lineHeight: 1,
+            }}>
+              {(p.name || "·").charAt(0)}
+            </span>
           </div>
         )}
-        {/* Discount tabhi jab MRP sach mein zyada ho — server ne pehle hi jaancha */}
-        {p.inStock && p.discountPercent > 0 && (
-          <div className="vs-badge" style={{ background: C.gold, color: "#fff" }}>
+
+        {/* Ek waqt par ek hi badge — do lagane se card bazaar jaisa
+            lagta hai. Pehle "khatam", warna "naya", warna chhoot. */}
+        {!p.inStock ? (
+          <div className="vs-badge" style={{ background: "rgba(28,25,23,.78)", color: "#fff" }}>
+            Sold out
+          </div>
+        ) : p.isNewArrival ? (
+          <div className="vs-badge" style={{ background: "rgba(255,255,255,.92)", color: C.forest }}>
+            New
+          </div>
+        ) : p.discountPercent > 0 ? (
+          /* Chhoot tabhi jab MRP sach mein zyada ho — server pehle
+             hi jaanch chuka hai */
+          <div className="vs-badge" style={{ background: "rgba(255,255,255,.92)", color: C.gold }}>
             {p.discountPercent}% off
           </div>
-        )}
+        ) : null}
       </div>
 
       <div className="vs-card-body">
-        <div style={{ fontSize: 14.5, fontWeight: 700, color: C.ink, lineHeight: 1.4, minHeight: 40 }}>
+        {p.sourceRegion && (
+          <div style={{
+            fontSize: 9.5, fontWeight: 600, letterSpacing: 1.4,
+            textTransform: "uppercase", color: C.muted, marginBottom: 7,
+          }}>
+            {p.sourceRegion}
+          </div>
+        )}
+
+        <div style={{
+          fontSize: 15, fontWeight: 500, color: C.ink,
+          lineHeight: 1.45, minHeight: 42,
+        }}>
           {p.name}
         </div>
 
-        {p.sourceRegion && (
-          <div style={{ fontSize: 11.5, color: C.muted, marginTop: 5 }}>📍 {p.sourceRegion}</div>
-        )}
-
-        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 16.5, fontWeight: 800, color: C.forest }}>
+        <div style={{
+          display: "flex", alignItems: "baseline", gap: 9,
+          marginTop: 11, flexWrap: "wrap",
+        }}>
+          {/* Daam sans mein, serif nahi — padhne mein saaf rehna chahiye */}
+          <span style={{ fontSize: 15.5, fontWeight: 600, color: C.ink, letterSpacing: ".2px" }}>
             {p.hasRange ? `${rupees(p.priceFrom)} – ${rupees(p.priceTo)}` : rupees(p.priceFrom)}
           </span>
           {p.mrp && (
@@ -177,12 +258,12 @@ export function ProductCard({ p }) {
         </div>
 
         {p.variants?.length > 1 && (
-          <div style={{ fontSize: 11.5, color: C.muted, marginTop: 6 }}>
+          <div style={{ fontSize: 11.5, color: C.muted, marginTop: 7 }}>
             {p.variants.length} sizes
           </div>
         )}
         {p.variants?.length === 0 && p.unit && (
-          <div style={{ fontSize: 11.5, color: C.muted, marginTop: 6 }}>{p.unit}</div>
+          <div style={{ fontSize: 11.5, color: C.muted, marginTop: 7 }}>{p.unit}</div>
         )}
       </div>
     </Link>

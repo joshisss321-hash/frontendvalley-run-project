@@ -1298,7 +1298,8 @@ import HomeGallery from "./components/HomeGallery";
 import StoriesSection from "./components/StoriesSection";
 
 // Pichhle events ke bache hue medal — homepage par jhalak
-import MedalStoreSection from "./components/MedalStoreSection";
+import ValleyStoreSection from "./components/ValleyStoreSection";
+import RewardsBanner from "./components/RewardsBanner";
 
 const WHATSAPP_URL = "https://whatsapp.com/channel/0029VbCM5KOBVJl3FdMMHI3M";
 
@@ -1372,7 +1373,30 @@ export default function HomePage() {
       <HowItWorks />
       <StoriesSection />
       <HomeGallery events={events} />
-      <MedalStoreSection />
+      {/* ⚠️ `MedalStoreSection` yahan se hata diya gaya.
+
+          Wo alag dukaan ka section tha. Ab ek hi dukaan hai, aur
+          uska showcase medals ko "Medals & Collectibles" category
+          mein dikhata hai — usi ke saath kapde, Valley Pure aur
+          wellness. Do alag shopping section homepage par rakhne se
+          customer ko lagta tha ki do alag dukaanein hain.
+
+          Component ki file abhi delete nahi ki — wo `/medal-store`
+          ke purane page use karte hain, jo redirect ke peeche abhi
+          bhi maujood hain. */}
+      {/* ValleyRun Rewards — event cards ke BAAD, jaan-boojh kar.
+
+          Homepage ka kaam event bechna hai. Ye banner uske upar
+          rakhte to naya runner pehle "16% off" padhta, phir pata
+          chalta ki wo uske liye hai hi nahi — kyunki pehle kabhi
+          daudaa nahi. Niche rehkar ye lautne wale runner ko mil
+          jaata hai aur naye ko raaste se nahi hatata.
+
+          Campaign band ho to component khud kuch render nahi
+          karta, isliye yahan koi shart nahi likhni padti. */}
+      <RewardsBanner variant="home" />
+
+      <ValleyStoreSection />
       {pastEvents.length > 0 && <Past events={pastEvents} router={router} />}
       <CTA router={router} />
     </div>

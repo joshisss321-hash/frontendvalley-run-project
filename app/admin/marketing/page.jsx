@@ -115,11 +115,18 @@ export default function MarketingOverview() {
       subtitle="Where your registrations actually come from"
       back="/admin/dashboard"
       right={
-        <button onClick={() => router.push('/admin/marketing/influencers')}
-          style={{ background: 'rgba(255,255,255,.18)', border: 'none', borderRadius: 8,
-            padding: '7px 13px', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
-          Influencers
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button onClick={() => router.push('/admin/marketing/loyalty')}
+            style={{ background: 'rgba(255,255,255,.18)', border: 'none', borderRadius: 8,
+              padding: '7px 13px', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+            Loyalty Coupons
+          </button>
+          <button onClick={() => router.push('/admin/marketing/influencers')}
+            style={{ background: 'rgba(255,255,255,.18)', border: 'none', borderRadius: 8,
+              padding: '7px 13px', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+            Influencers
+          </button>
+        </div>
       }
     >
       <HealthWarning health={health} />

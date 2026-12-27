@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, useCallback, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import MedalTracker from "../components/profile/MedalTracker";
 import SubmitActivity from "../components/profile/SubmitActivity";
 import StreakCard from "../components/profile/StreakCard";
 import { userAPI, clearUserSession, isLoggedIn, getUserToken } from "../../lib/userApi";
+import { trackRewards } from "../../lib/rewardsTrack";
 
 /* ═══════════════ Small building blocks ═══════════════ */
 
@@ -34,15 +35,39 @@ const fmtDate = (d) => {
 /* ═══════════════ Page ═══════════════ */
 
 export default function ProfilePage() {
+  /* useSearchParams Suspense ke bina `next build` ko gira deta hai */
+  return (
+    <Suspense fallback={null}>
+      <ProfileInner />
+    </Suspense>
+  );
+}
+
+function ProfileInner() {
   const router = useRouter();
 
   const [data,    setData]    = useState(null);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState("");
-  const [tab,     setTab]     = useState("overview");
+  /* ⚠️ Shuruaati tab URL se aata hai.
+
+     Rewards banner `/profile?tab=reward` par bhejta hai. Agar
+     yahan hamesha "overview" se shuru karte, to banda login karne
+     ke baad profile par pahunchta aur coupon phir bhi dhoondhta —
+     yaani poora CTA bekaar. */
+  const search = useSearchParams();
+  const wanted = search.get("tab");
+  const [tab,     setTab]     = useState(wanted === "reward" ? "reward" : "overview");
   const [copied,  setCopied]  = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [lastSync,   setLastSync]   = useState(null);
+
+  /* Loyalty alag se load hota hai, profile ke saath nahi.
+
+     Wajah: profile roz khulta hai aur wo call bhaari hai. Loyalty
+     fail ho jaye to poora profile nahi girna chahiye — isliye
+     uska apna state aur apna catch. */
+  const [loyalty, setLoyalty] = useState(null);
 
   /** Profile dobara load — spinner ke bina, taaki screen na jhatke */
   const reload = useCallback(async ({ silent = false } = {}) => {
@@ -59,6 +84,10 @@ export default function ProfilePage() {
       setData(res);
       setError("");
       setLastSync(new Date());
+
+      userAPI.getLoyalty()
+        .then((r) => { setLoyalty(r || { coupon: null }); })
+        .catch(() => setLoyalty({ coupon: null }));   // reward na mile to profile phir bhi chale
     } else if (!silent) {
       setError(res.message || "Could not load your profile");
     }
@@ -99,6 +128,19 @@ export default function ProfilePage() {
   const logout = () => {
     clearUserSession();
     router.replace("/login");
+  };
+
+  useEffect(() => {
+    if (tab === "reward") trackRewards("page_view");
+  }, [tab]);
+
+  const copyCoupon = () => {
+    if (!loyalty?.coupon?.code) return;
+    navigator.clipboard?.writeText(loyalty.coupon.code);
+    /* Sirf "copy hua" ki ginti jaati hai — code kabhi nahi */
+    trackRewards("copy_click", { once: false });
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   const copyReferral = () => {
@@ -160,6 +202,15 @@ export default function ProfilePage() {
     { key: "medals",    label: "Medal Tracking" },
     { key: "stats",     label: "Stats & Coach" },
     { key: "referrals", label: "Refer & Earn" },
+    /* ⚠️ Pehle ye tab sirf coupon hone par dikhta tha.
+
+       Par ab homepage ka CTA sabko `?tab=reward` par bhejta hai.
+       Jiske paas coupon nahi, use khali page milta — aur wahi
+       banda support ko likhta ki "mera coupon kahan hai".
+
+       Isliye tab hamesha dikhta hai, aur na hone par saaf likha
+       jaata hai ki kyun aur kya karna hai. */
+    { key: "reward", label: "ValleyRun Rewards" },
   ];
 
   return (
@@ -574,6 +625,15 @@ export default function ProfilePage() {
         )}
 
         {/* ═══════════ REFERRALS ═══════════ */}
+        {/* ═══════════ VALLEYRUN REWARDS ═══════════ */}
+        {tab === "reward" && (
+          loyalty === null
+            ? <div className="text-center py-14 text-gray-400">Checking your rewards…</div>
+            : loyalty?.coupon
+              ? <RewardCard loyalty={loyalty} copied={copied} onCopy={copyCoupon} />
+              : <NoReward sibling={loyalty?.sibling} />
+        )}
+
         {tab === "referrals" && (
           <div className="space-y-6">
 
@@ -697,5 +757,273 @@ export default function ProfilePage() {
         )}
       </section>
     </main>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   YOUR RETURNING RUNNER REWARD
+
+   ⚠️ Har number backend se aata hai — 10 aur 16 yahan kahin
+   likhe hue nahi hain. Admin dar badle to ye apne aap badal
+   jaata hai. Hardcode karte to profile purana daam dikhata
+   rehta aur checkout kuch aur leta.
+   ═══════════════════════════════════════════════════════════════ */
+
+const REWARD_STATE = {
+  active:   { label: "Ready to use",     bg: "bg-green-50",  text: "text-green-700",  ring: "ring-green-200" },
+  reserved: { label: "Payment pending",  bg: "bg-amber-50",  text: "text-amber-700",  ring: "ring-amber-200" },
+  used:     { label: "Used",             bg: "bg-gray-100",  text: "text-gray-600",   ring: "ring-gray-200" },
+  expired:  { label: "Expired",          bg: "bg-red-50",    text: "text-red-700",    ring: "ring-red-200" },
+  disabled: { label: "Not available",    bg: "bg-gray-100",  text: "text-gray-600",   ring: "ring-gray-200" },
+  inactive: { label: "Not active yet",   bg: "bg-gray-100",  text: "text-gray-600",   ring: "ring-gray-200" },
+};
+
+function RewardCard({ loyalty, copied, onCopy }) {
+  const { coupon, offer, previousRegistrations } = loyalty;
+  const st = REWARD_STATE[coupon.status] || REWARD_STATE.inactive;
+  const usable = coupon.status === "active";
+
+  const day = (d) =>
+    d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "";
+
+  return (
+    <div className="space-y-5">
+      <div className="rounded-3xl overflow-hidden ring-1 ring-gray-200 bg-white">
+
+        {/* ── Sir ── */}
+        <div className="bg-gradient-to-br from-gray-900 to-gray-800 text-white p-6 sm:p-8">
+          <div className="text-[11px] font-bold tracking-[2px] uppercase text-amber-300">
+            Your Returning Runner Reward
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-black mt-3 leading-tight">
+            Thank you for coming back.
+          </h2>
+          <p className="text-white/70 text-sm mt-3 leading-relaxed">
+            You have finished{" "}
+            <strong className="text-white">
+              {previousRegistrations} {previousRegistrations === 1 ? "challenge" : "challenges"}
+            </strong>{" "}
+            with us. Here is something for the next one.
+          </p>
+        </div>
+
+        <div className="p-6 sm:p-8">
+
+          {/* ── Do darein — dono backend se ── */}
+          {offer && (
+            <div className="grid sm:grid-cols-2 gap-3 mb-6">
+              <div className="rounded-2xl bg-gray-50 ring-1 ring-gray-200 p-4">
+                <div className="text-3xl font-black text-gray-900">{offer.normalPercent}% OFF</div>
+                <div className="text-[13px] text-gray-500 mt-1">Normal registration</div>
+              </div>
+              <div className="rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-4">
+                <div className="text-3xl font-black text-amber-800">{offer.tshirtPercent}% OFF</div>
+                <div className="text-[13px] text-amber-700 mt-1">Registration with T-shirt</div>
+              </div>
+            </div>
+          )}
+
+          {/* ── Coupon ── */}
+          <div className="text-[11px] font-bold tracking-wider uppercase text-gray-400 mb-2">
+            Your coupon
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <code className={`flex-1 min-w-[180px] text-center text-xl sm:text-2xl font-black tracking-[3px] py-4 px-5 rounded-2xl ring-1 ${st.bg} ${st.text} ${st.ring}`}>
+              {coupon.code}
+            </code>
+
+            <button
+              onClick={onCopy}
+              disabled={!usable}
+              className={
+                "px-6 py-4 rounded-2xl font-bold text-sm transition " +
+                (usable
+                  ? "bg-gray-900 text-white hover:bg-black"
+                  : "bg-gray-200 text-gray-400 cursor-not-allowed")
+              }
+            >
+              {copied ? "✓ Copied" : "Copy coupon"}
+            </button>
+          </div>
+
+          {/* ── Haalat ── */}
+          <div className={`inline-flex items-center gap-2 mt-4 px-3 py-1.5 rounded-full text-[12px] font-bold ${st.bg} ${st.text}`}>
+            {st.label}
+          </div>
+
+          {/* Har haalat ki apni baat — sirf tag dikha dena kaafi nahi,
+              customer ko pata hona chahiye ab kya kare */}
+          {coupon.status === "reserved" && (
+            <p className="text-[13px] text-amber-700 mt-3 leading-relaxed">
+              This coupon is held for a checkout you started. If that payment does not
+              go through, it frees up again within 20 minutes.
+            </p>
+          )}
+          {coupon.status === "used" && (
+            <p className="text-[13px] text-gray-500 mt-3 leading-relaxed">
+              You used this on {day(coupon.usedAt)}. One reward per runner.
+            </p>
+          )}
+          {coupon.status === "expired" && (
+            <p className="text-[13px] text-red-600 mt-3 leading-relaxed">
+              This reward ended on {day(coupon.expiresAt)}.
+            </p>
+          )}
+
+          {/* ── Kahan chalega ── */}
+          {offer?.events?.length > 0 && usable && (
+            <div className="mt-6 pt-6 border-t border-gray-100">
+              <div className="text-[11px] font-bold tracking-wider uppercase text-gray-400 mb-3">
+                Valid for
+              </div>
+              {offer.events.map((e) => (
+                <Link
+                  key={e.slug}
+                  href={`/challenges/${e.slug}/register`}
+                  className="flex items-center justify-between gap-3 py-3 border-b border-gray-50 last:border-0 group"
+                >
+                  <span className="font-semibold text-gray-800 group-hover:text-red-600 transition">
+                    {e.title}
+                  </span>
+                  <span className="text-[13px] font-bold text-red-600 whitespace-nowrap">
+                    Register →
+                  </span>
+                </Link>
+              ))}
+              {offer.expiresAt && (
+                <p className="text-[12px] text-gray-400 mt-3">
+                  Offer ends {day(offer.expiresAt)}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* ── Kaise lagayein ── */}
+          {usable && (
+            <div className="mt-6 rounded-2xl bg-gray-50 p-4">
+              <div className="text-[11px] font-bold tracking-wider uppercase text-gray-400 mb-2">
+                How to use it
+              </div>
+              <ol className="text-[13px] text-gray-600 space-y-1.5 list-decimal list-inside leading-relaxed">
+                <li>Open the registration form for an eligible challenge.</li>
+                <li>Paste this coupon in the coupon box and press Apply.</li>
+                <li>
+                  The discount shows before you pay —{" "}
+                  {offer?.normalPercent}% on a normal registration,{" "}
+                  {offer?.tshirtPercent}% if you pick the T-shirt package.
+                </li>
+              </ol>
+              <p className="text-[12px] text-gray-400 mt-3">
+                Stay signed in with this account — the coupon only works for you.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   REWARD NAHI MILA
+
+   ⚠️ Ye page khali nahi chhod sakte.
+
+   Homepage ka CTA har kisi ko yahan bhejta hai, chahe wo pehle
+   kabhi daudaa ho ya nahi. Jise reward nahi mila use yahin pata
+   chalna chahiye ki kyun, aur agar use lagta hai ki galti hai to
+   wo kahan likhe. Warna wahi banda support ko message karta hai —
+   aur yahi cheez roknі thi.
+   ═══════════════════════════════════════════════════════════════ */
+function NoReward({ sibling }) {
+  return (
+    <div className="rounded-3xl ring-1 ring-gray-200 bg-white overflow-hidden">
+      <div className="bg-gray-900 text-white p-6 sm:p-8">
+        <div className="text-[11px] font-bold tracking-[2px] uppercase text-gray-400">
+          ValleyRun Rewards
+        </div>
+        <h2 className="text-xl sm:text-2xl font-black mt-3 leading-tight">
+          {sibling
+            ? "Your reward is on another account"
+            : "No reward on this account yet"}
+        </h2>
+      </div>
+
+      <div className="p-6 sm:p-8">
+        {/* ⚠️ Yahan coupon ka CODE kabhi nahi aata.
+
+            Redemption us account ki user id se bandha hai jispar
+            coupon bana. Code dikha dete to banda copy karke
+            checkout par lagata aur "not yours" milta — usse to
+            kuch na dikhana behtar tha. Isliye sirf itna batate
+            hain ki reward hai, aur kahan baat karni hai. */}
+        {sibling ? (
+          <>
+            <div className="rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-4 mb-5">
+              <p className="text-[14px] text-amber-900 leading-relaxed">
+                A ValleyRun Reward already exists for your mobile number ending{" "}
+                <strong>{sibling.phoneTail}</strong> — but it is linked to a
+                different ValleyRun account.
+              </p>
+              <p className="text-[13px] text-amber-800/80 mt-2 leading-relaxed">
+                Each reward works only on the account it belongs to, so we cannot
+                show the code here. Sign in with your other account, or write to
+                us and we will move it.
+              </p>
+            </div>
+            <a
+              href="mailto:support@valleyrun.com?subject=ValleyRun%20Rewards%20-%20move%20my%20coupon"
+              className="inline-block px-5 py-2.5 rounded-xl bg-gray-900 text-white font-bold text-[13px] hover:bg-black transition"
+            >
+              Ask support to move it
+            </a>
+          </>
+        ) : (
+        <p className="text-[14.5px] text-gray-600 leading-relaxed">
+          ValleyRun Rewards are available to eligible previous participants.
+          Sign in using the account you used for your earlier registration.
+        </p>
+        )}
+
+        <div className="mt-6 rounded-2xl bg-gray-50 p-4" hidden={!!sibling}>
+          <div className="text-[11px] font-bold tracking-wider uppercase text-gray-400 mb-2">
+            Common reasons
+          </div>
+          <ul className="text-[13px] text-gray-600 space-y-1.5 list-disc list-inside leading-relaxed">
+            <li>You registered earlier with a different email address.</li>
+            <li>Your first ValleyRun event has not finished yet.</li>
+            <li>The rewards campaign has not started for your event.</li>
+          </ul>
+        </div>
+
+        {/* Pichhla participant hai par reward nahi mila — raasta do */}
+        <div className="mt-6 pt-6 border-t border-gray-100" hidden={!!sibling}>
+          <div className="text-[13.5px] font-bold text-gray-800">
+            Ran with us before but see nothing here?
+          </div>
+          <p className="text-[13px] text-gray-500 mt-1.5 leading-relaxed">
+            Write to us with the email address or phone number you used for that
+            registration and we will check it for you.
+          </p>
+          <a
+            /* ⚠️ Yahi address Footer.jsx bhi dikhata hai. Site par
+               teen alag address hain (footer .com, register page
+               info@valleyrun.in) — maine chautha nahi banaya,
+               public wala hi uthaya hai. */
+            href="mailto:support@valleyrun.com?subject=ValleyRun%20Rewards%20-%20cannot%20find%20my%20coupon"
+            className="inline-block mt-3 px-5 py-2.5 rounded-xl bg-gray-900 text-white font-bold text-[13px] hover:bg-black transition"
+          >
+            Contact support
+          </a>
+        </div>
+
+        <div className="mt-6 pt-6 border-t border-gray-100">
+          <Link href="/challenges" className="text-[13.5px] font-bold text-red-600 hover:text-red-700">
+            Browse upcoming challenges →
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

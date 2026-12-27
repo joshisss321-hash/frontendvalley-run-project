@@ -72,11 +72,26 @@ const btnGhost = {
 };
 
 /* Chhote reusable tukde — store ke saare admin pages inhi se bane hain */
-export const Card = ({ children, style }) => (
+export const Card = ({ title, right, children, style }) => (
   <div style={{
     background: '#fff', borderRadius: 14, padding: 16, marginBottom: 14,
     boxShadow: '0 2px 8px rgba(0,0,0,.06)', ...style,
   }}>
+    {(title || right) && (
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12,
+      }}>
+        {title && (
+          <h2 style={{
+            margin: 0, flex: 1, fontSize: 13, fontWeight: 800,
+            letterSpacing: .6, textTransform: 'uppercase', color: '#6b7280',
+          }}>
+            {title}
+          </h2>
+        )}
+        {right}
+      </div>
+    )}
     {children}
   </div>
 );

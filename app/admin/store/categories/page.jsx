@@ -82,7 +82,7 @@ export default function StoreCategories() {
             {form._id ? 'Edit category' : 'New category'}
           </div>
 
-          <Field label="Naam *" hint="Jaise: Pahadi Ghee">
+          <Field label="Name *" hint="For example: Clothing &amp; Apparel">
             <input style={input} value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </Field>
@@ -105,6 +105,16 @@ export default function StoreCategories() {
               </button>
             )}
           </Field>
+
+          {/* Alt text — screen reader ke liye, aur photo na khule to
+              yahi dikhta hai. Khali chhod dein to category ka naam
+              hi use hota hai. */}
+          {form.image && (
+            <Field label="Photo description" hint="For screen readers. Leave blank to use the category name">
+              <input style={input} value={form.imageAlt}
+                onChange={(e) => setForm({ ...form, imageAlt: e.target.value })} />
+            </Field>
+          )}
 
           <Field label="Order" hint="Lower number shows first">
             <input type="number" style={{ ...input, maxWidth: 120 }} value={form.sortOrder}

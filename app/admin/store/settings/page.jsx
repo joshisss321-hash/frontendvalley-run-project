@@ -73,21 +73,97 @@ export default function StoreSettingsPage() {
           {s.shippingMode === 'free'
             ? 'Shipping is free on every order.'
             : s.shippingMode === 'weight'
-              ? `₹${s.shippingPerKg || 0} per kg` + (s.freeShippingOver > 0 ? `, aur ₹${s.freeShippingOver} se upar ke order par free.` : '.')
-              : `₹${s.shippingFlat || 0} har order par` + (s.freeShippingOver > 0 ? `, aur ₹${s.freeShippingOver} se upar free.` : '.')}
+              ? `₹${s.shippingPerKg || 0} per kg` + (s.freeShippingOver > 0 ? `, and free above ₹${s.freeShippingOver}.` : '.')
+              : `₹${s.shippingFlat || 0} on every order` + (s.freeShippingOver > 0 ? `, and free above ₹${s.freeShippingOver}.` : '.')}
+        </div>
+      </Card>
+
+      {/* ── PINCODE ──
+          ⚠️ Ye list abhi SIRF save hoti hai — checkout ise padhta hi
+          nahi, yaani koi pincode block nahi hota. Aur jis din ye
+          chalu hogi, khali list ka matlab "sab chalega" hai par EK
+          pincode daal dene ka matlab "sirf wahi" — yaani galti se
+          poora desh band. Dono baatein saaf likhni zaroori hain. */}
+      <Card>
+        <Sec>Where you deliver</Sec>
+
+        <div style={{
+          background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 10,
+          padding: '12px 14px', marginBottom: 14, color: '#92400e', lineHeight: 1.65,
+        }}>
+          <strong>No PIN code is being blocked right now.</strong>
+          <div style={{ fontSize: 12.5, marginTop: 4 }}>
+            The list below is saved, but checkout does not check it yet — every PIN
+            code in India goes through. Blocking will only start once you ask for it.
+          </div>
+        </div>
+
+        <Field
+          label="Serviceable PIN codes"
+          hint="One per line, 6 digits each"
+        >
+          <textarea
+            style={{ ...input, minHeight: 90, fontFamily: 'monospace' }}
+            value={(s.serviceablePincodes || []).join('\n')}
+            onChange={(e) => set('serviceablePincodes',
+              e.target.value.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean))}
+            placeholder={'248001\n110001'}
+          />
+        </Field>
+
+        <div style={{
+          fontSize: 12.5, lineHeight: 1.65, marginTop: 10,
+          color: (s.serviceablePincodes || []).length === 0 ? '#166534' : '#b45309',
+          background: (s.serviceablePincodes || []).length === 0 ? '#f0fdf4' : '#fffbeb',
+          border: `1px solid ${(s.serviceablePincodes || []).length === 0 ? '#86efac' : '#fcd34d'}`,
+          borderRadius: 9, padding: '11px 13px',
+        }}>
+          {(s.serviceablePincodes || []).length === 0 ? (
+            <>
+              <strong>The list is empty, which means every PIN code is allowed.</strong>
+              <div style={{ marginTop: 4 }}>
+                That is almost always what you want. Leave it empty unless you really
+                deliver to only a few places.
+              </div>
+            </>
+          ) : (
+            <>
+              <strong>
+                ⚠ Careful — {(s.serviceablePincodes || []).length} PIN code
+                {(s.serviceablePincodes || []).length === 1 ? '' : 's'} listed.
+              </strong>
+              <div style={{ marginTop: 4 }}>
+                Once blocking is switched on, orders will be refused from{' '}
+                <strong>everywhere else in India</strong>. Adding one PIN code by
+                mistake shuts out the whole country. Empty the box to allow everyone.
+              </div>
+            </>
+          )}
         </div>
       </Card>
 
       {/* ── COD ── */}
       <Card>
         <Sec>Cash on Delivery</Sec>
+
+        <div style={{
+          background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 10,
+          padding: '12px 14px', marginBottom: 14, color: '#92400e', lineHeight: 1.65,
+        }}>
+          <strong>Cash on Delivery is not built yet.</strong>
+          <div style={{ fontSize: 12.5, marginTop: 4 }}>
+            This switch is saved, but checkout only takes online payment. COD needs its
+            own protection first — without a payment to verify, anyone could place
+            unlimited orders and empty your stock.
+          </div>
+        </div>
+
         <Check label="Enable Cash on Delivery" checked={s.codEnabled} onChange={(v) => set('codEnabled', v)} />
 
         {!s.codEnabled ? (
           <div style={{ fontSize: 13, color: '#6b7280', marginTop: 10, lineHeight: 1.65 }}>
-            Abhi band hai — sirf online payment chalega. Khane ke saamaan mein COD se return
-            bahut aate hain, isliye shuru mein band rakhna theek rehta hai. Baad mein kabhi
-            bhi yahin se chalu kar sakte hain.
+            Off — online payment only. Food orders see a lot of COD returns, so leaving
+            it off at the start is usually the right call.
           </div>
         ) : (
           <div style={{ marginTop: 14 }}>
@@ -97,14 +173,34 @@ export default function StoreSettingsPage() {
         )}
       </Card>
 
-      {/* ── TAX ── */}
+      {/* ── TAX ──
+          ⚠️ Ye setting abhi SIRF save hoti hai — checkout ispar tax
+          ginta hi nahi. Isliye yahan saaf likha hai, warna admin
+          "Charge tax" tick karke samajh lega ki GST lag raha hai
+          aur mahine baad pata chalega ki ek rupaya bhi nahi liya
+          gaya. */}
       <Card>
-        <Sec>Tax</Sec>
+        <Sec>Tax (GST)</Sec>
+
+        <div style={{
+          background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 10,
+          padding: '12px 14px', marginBottom: 14, color: '#92400e', lineHeight: 1.65,
+        }}>
+          <strong>Tax is not being charged yet.</strong>
+          <div style={{ fontSize: 12.5, marginTop: 4 }}>
+            These two settings are saved, but checkout does not add any tax to an
+            order — whatever you set here. Tax will only start working once you
+            confirm whether your prices already include GST, and which rate applies
+            to each kind of product. Clothing, food and wellness items are not all
+            at the same rate.
+          </div>
+        </div>
+
         <Check label="Charge tax" checked={s.taxEnabled} onChange={(v) => set('taxEnabled', v)} />
         {s.taxEnabled && money('taxPercent', 'Tax %', 'Between 0 and 100')}
-        {!s.taxEnabled && (
-          <div style={{ fontSize: 13, color: '#6b7280', marginTop: 10 }}>
-            Off. Switch it on once GST registration is in place.
+        {s.taxEnabled && (
+          <div style={{ fontSize: 12.5, color: '#92400e', marginTop: 8 }}>
+            ⚠ Saved, but still not applied to any order.
           </div>
         )}
       </Card>
@@ -113,8 +209,9 @@ export default function StoreSettingsPage() {
       <Card style={{ background: '#fffbeb', border: '1px solid #fcd34d' }}>
         <Sec color="#92400e">Legal details — later</Sec>
         <div style={{ fontSize: 12.5, color: '#a16207', marginBottom: 14, lineHeight: 1.65 }}>
-          Khali chhod dijiye to website par ye hissa dikhega hi nahi. License aate hi yahan
-          bhar dijiye — har product page aur footer par apne aap aa jayega.
+          Leave these blank and the section simply will not appear on the website.
+          Fill them in once your licences come through — they will then show on every
+          product page and in the footer automatically.
         </div>
         <Field label="FSSAI License Number">
           <input style={input} value={s.fssaiNumber || ''} onChange={(e) => set('fssaiNumber', e.target.value)} />

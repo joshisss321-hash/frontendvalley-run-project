@@ -1,12 +1,39 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useRef, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { userAPI, setUserSession, isLoggedIn } from "../../lib/userApi";
 
 export default function LoginPage() {
+  return (
+    /* useSearchParams ko Suspense chahiye, warna `next build`
+       prerender par girta hai. Dev mein dikkat nahi aati, isliye
+       ye aasani se chhoot jaata hai. */
+    <Suspense fallback={null}>
+      <LoginInner />
+    </Suspense>
+  );
+}
+
+function LoginInner() {
   const router = useRouter();
+  const params = useSearchParams();
+
+  /* ⚠️ Login ke baad kahan bhejna hai.
+
+     Rewards banner `?next=/profile?tab=reward` bhejta hai, taaki
+     banda login karte hi seedha apne coupon par pahunche — na ki
+     profile par, jahan use dhoondhna pade.
+
+     Sirf site ke andar ka raasta maana jaata hai: `/` se shuru,
+     aur `//` nahi (wo doosri site ka pata hota hai). Warna koi
+     bhi link login ke baad bande ko kahin bhi bhej sakta. */
+  const nextPath = (() => {
+    const raw = params.get("next") || "";
+    if (!raw.startsWith("/") || raw.startsWith("//")) return "/profile";
+    return raw;
+  })();
 
   const [step,    setStep]    = useState("email"); // email → otp
   const [email,   setEmail]   = useState("");
@@ -20,8 +47,8 @@ export default function LoginPage() {
 
   /* Pehle se logged in ho to seedha profile */
   useEffect(() => {
-    if (isLoggedIn()) router.replace("/profile");
-  }, [router]);
+    if (isLoggedIn()) router.replace(nextPath);
+  }, [router, nextPath]);
 
   /* Resend cooldown ticker */
   useEffect(() => {
@@ -65,7 +92,7 @@ export default function LoginPage() {
 
     if (res.success && res.token) {
       setUserSession(res.token, res.user);
-      router.replace("/profile");
+      router.replace(nextPath);
     } else {
       setError(res.message || "Could not verify that code");
       setCode("");

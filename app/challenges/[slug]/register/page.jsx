@@ -266,6 +266,8 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
+import Link from "next/link";
+import { trackRewards } from "../../../../lib/rewardsTrack";
 import Navbar from "../../../components/Navbar";
 import PaymentBox from "../../../components/PaymentBox";
 import PackagePicker from "./PackagePicker";
@@ -433,22 +435,47 @@ export default function RegisterPage() {
     setCouponBusy(true);
     setCouponError("");
 
+    /* Package bhi bhejo — loyalty ki dar package par nirbhar hai
+       (normal 10%, T-shirt 16%). Daam phir bhi server nikalta hai. */
     const res = await userAPI.validateCoupon({
       code,
-      eventSlug: slug,
-      email:     String(form.email || "").trim().toLowerCase(),
+      eventSlug:  slug,
+      email:      String(form.email || "").trim().toLowerCase(),
+      packageId:  pkgId || undefined,
+      tshirtSize: pkgSize || undefined,
+      designId:   pkgDesign || undefined,
     });
 
     if (res.success) {
       setApplied(res);
+      /* Sirf haan/na ki ginti — code kabhi nahi jaata */
+      if (res.kind === "loyalty") trackRewards("validate_ok", { once: false });
       setOrder(null); // purana order ab galat amount ka hai
     } else {
+      if (/reward|returning|sign in/i.test(res.message || "") || res.code === "LOGIN_REQUIRED") {
+        trackRewards("validate_fail", { once: false });
+      }
       setApplied(null);
-      setCouponError(res.message || "This code is not valid");
+      /* Login chahiye — alag message, taaki banda samjhe ki code
+         galat nahi hai, bas sign in karna hai */
+      setCouponError(
+        res.code === "LOGIN_REQUIRED"
+          ? "This is a personal reward — please sign in with the account that received it."
+          : (res.message || "This code is not valid")
+      );
     }
 
     setCouponBusy(false);
   };
+
+  /* Package badla to chhoot dobara ginni padti hai — 10% aur 16%
+     alag hain. Purana `applied` rakh dete to customer ko ek rakam
+     dikhti aur Razorpay doosri kaat leta. */
+  useEffect(() => {
+    if (!applied || applied.kind !== "loyalty") return;
+    applyCoupon();
+    // eslint-disable-next-line
+  }, [pkgId]);
 
   const removeCoupon = () => {
     setApplied(null);
@@ -829,15 +856,31 @@ export default function RegisterPage() {
 
             {/* ── Coupon / referral code ── */}
             <div className="border-t pt-4 mb-4">
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Coupon / Referral code
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Have a ValleyRun Rewards coupon?
               </label>
+              {/* ⚠️ Sabse zaroori line.
+
+                  Ye wahi jagah hai jahan banda rukta hai aur
+                  support ko likhta hai ki "coupon kahan milega".
+                  Raasta yahin likha hona chahiye, kahin aur nahi. */}
+              <p className="text-xs text-gray-500 mb-2 leading-relaxed">
+                Find your personal coupon in{" "}
+                <Link href="/profile?tab=reward"
+                  className="font-semibold text-red-600 hover:text-red-700 underline">
+                  My Profile → ValleyRun Rewards
+                </Link>
+              </p>
 
               {applied ? (
                 <div className="bg-green-50 border border-green-200 rounded-xl p-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-mono font-bold text-green-800 text-sm">{applied.code}</p>
-                    <p className="text-xs text-green-700">{applied.message}</p>
+                    <p className="text-xs text-green-700">
+                      {applied.kind === "loyalty"
+                        ? `Returning runner reward — ${applied.percent}% off`
+                        : applied.message}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -857,7 +900,7 @@ export default function RegisterPage() {
                         setCouponError("");
                         setForm(prev => ({ ...prev, coupon: e.target.value.toUpperCase() }));
                       }}
-                      placeholder="CODE"
+                      placeholder="Paste your coupon"
                       className="input flex-1 uppercase"
                     />
                     <button
@@ -875,7 +918,7 @@ export default function RegisterPage() {
                   )}
                   {!couponError && (
                     <p className="text-gray-400 text-xs mt-2">
-                      Got a friend&apos;s referral code? Apply it here
+                      A friend&apos;s referral code works here too.
                     </p>
                   )}
                 </>
@@ -887,20 +930,42 @@ export default function RegisterPage() {
               {applied && (
                 <>
                   <div className="flex justify-between text-gray-600 text-sm">
-                    <span>Subtotal</span>
-                    {/* Kit par subtotal kit ka daam hai. `originalAmount`
-                        server se medal ke daam par bana hota hai, isliye
-                        kit par wo galat number dikhata. */}
-                    <span>₹{isKit ? chosenPkg.price : applied.originalAmount}</span>
+                    <span>Registration amount</span>
+                    {/* Loyalty par server poore package ka daam bhejta
+                        hai. Baaki coupons par `originalAmount` medal ke
+                        daam par bana hota hai, isliye kit par kit ka
+                        daam dikhana padta hai. */}
+                    <span>
+                      ₹{applied.kind === "loyalty"
+                        ? applied.originalAmount
+                        : (isKit ? chosenPkg.price : applied.originalAmount)}
+                    </span>
                   </div>
+
                   <div className="flex justify-between text-green-600 text-sm font-semibold">
-                    <span>Discount</span>
+                    <span>
+                      {applied.kind === "loyalty"
+                        ? `Returning runner discount (${applied.percent}%)`
+                        : "Discount"}
+                    </span>
                     <span>− ₹{applied.discount}</span>
                   </div>
-                  {isKit && (
+
+                  {/* ⚠️ Ye line SIRF purane coupons par sach hai.
+                      Loyalty poore package par lagti hai — wahan ye
+                      likhna jhooth hota. */}
+                  {isKit && applied.kind !== "loyalty" && (
                     <p className="text-xs text-gray-400 leading-relaxed">
                       Your code applies to the medal entry. The T-shirt is
                       charged at full price.
+                    </p>
+                  )}
+
+                  {applied.kind === "loyalty" && (
+                    <p className="text-xs text-gray-400 leading-relaxed">
+                      {applied.hasTshirt
+                        ? `${applied.percent}% off your whole T-shirt package — thank you for coming back.`
+                        : `${applied.percent}% off your registration — thank you for coming back.`}
                     </p>
                   )}
                 </>

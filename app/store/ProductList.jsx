@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { storeAPI } from "@/lib/storeApi";
 import { C } from "./theme";
 import { StorePage, StoreClosed, ProductCard } from "./StoreChrome";
@@ -23,6 +24,23 @@ export default function ProductList({ categorySlug = null }) {
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [maxPrice, setMaxPrice] = useState("");
 
+  /* ── URL ka `flag` ──
+     Homepage aur /store ki har row ka "View all →" yahin aata hai
+     (`?flag=featured` wagairah). Ise padhe bina wo link poori list
+     khol deta aur row ka matlab hi khatam ho jaata.
+
+     Ye filter URL se aata hai, dropdown se nahi — isliye iska apna
+     chip dikhaya jaata hai jise hata kar poori list dekhi ja sake. */
+  const params = useSearchParams();
+  const flag = params.get("flag") || "";
+
+  const FLAG_LABEL = {
+    featured:   "Featured",
+    bestseller: "Best sellers",
+    new:        "New arrivals",
+    offer:      "On offer",
+  };
+
   const category = cats.find((c) => c.slug === categorySlug);
 
   const load = async (page = 1) => {
@@ -33,6 +51,7 @@ export default function ProductList({ categorySlug = null }) {
       sort: sort || undefined,
       inStock: onlyInStock ? 1 : undefined,
       max: maxPrice || undefined,
+      flag: flag || undefined,
       page,
       limit: 24,
     });
@@ -59,7 +78,7 @@ export default function ProductList({ categorySlug = null }) {
   }, [categorySlug]);
 
   // Filter badla to hamesha pehle page se
-  useEffect(() => { if (!closed) load(1); }, [sort, onlyInStock]);
+  useEffect(() => { if (!closed) load(1); }, [sort, onlyInStock, flag]);
 
   if (closed) return <StoreClosed message={closed} />;
 
@@ -73,8 +92,26 @@ export default function ProductList({ categorySlug = null }) {
             {category && <> <span style={{ opacity: .5 }}>/</span> {category.name}</>}
           </div>
           <h1 style={{ fontSize: 38, fontWeight: 800, letterSpacing: "-1.2px", margin: 0, color: "#fff" }}>
-            {category ? category.name : "All Products"}
+            {category ? category.name : (FLAG_LABEL[flag] || "All Products")}
           </h1>
+
+          {/* URL ka filter saaf dikhe, aur hatane ka raasta bhi —
+              warna shopper ko lagta hai store mein bas itna hi hai. */}
+          {flag && FLAG_LABEL[flag] && (
+            <div style={{ marginTop: 12 }}>
+              <Link
+                href={category ? `/store/category/${category.slug}` : "/store/search"}
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: 8,
+                  background: "rgba(255,255,255,.15)", color: "#fff",
+                  padding: "6px 14px", borderRadius: 100,
+                  fontSize: 12.5, fontWeight: 700, textDecoration: "none",
+                }}
+              >
+                {FLAG_LABEL[flag]} <span style={{ opacity: .7 }}>· show everything ✕</span>
+              </Link>
+            </div>
+          )}
           {category?.description && (
             <p style={{ fontSize: 15, color: "rgba(255,255,255,.75)", marginTop: 12, maxWidth: 560, lineHeight: 1.7 }}>
               {category.description}

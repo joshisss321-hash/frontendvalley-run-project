@@ -76,7 +76,7 @@ export default function ProductForm({ productId }) {
 
   /* ── Variants ── */
   const addVariant = () =>
-    setForm((f) => ({ ...f, variants: [...f.variants, { label: '', price: 0, mrp: '', stock: 0, sku: '', weightGm: 0, isActive: true }] }));
+    setForm((f) => ({ ...f, variants: [...f.variants, { label: '', price: 0, mrp: '', stock: 0, sku: '', weightGm: 0, isActive: true, reserved: 0, soldCount: 0 }] }));
 
   const setVariant = (i, k, v) =>
     setForm((f) => ({ ...f, variants: f.variants.map((x, j) => (j === i ? { ...x, [k]: v } : x)) }));
@@ -89,7 +89,7 @@ export default function ProductForm({ productId }) {
     if (!form.name.trim()) { alert('Please enter a product name'); return; }
 
     if (useVariants) {
-      if (form.variants.length === 0) { alert('Kam se kam ek pack sizes daliye, ya variants band kar dijiye'); return; }
+      if (form.variants.length === 0) { alert('Add at least one size or pack, or switch options off.'); return; }
       const bad = form.variants.findIndex((v) => !String(v.label).trim() || Number(v.price) <= 0);
       if (bad >= 0) { alert(`Pack size #${bad + 1} needs both a label and a price`); return; }
     } else if (Number(form.price) <= 0) {
@@ -123,7 +123,7 @@ export default function ProductForm({ productId }) {
       <Card>
         <Section>Product details</Section>
 
-        <Field label="Naam *" hint="Jaise: Pure Pahadi Bilona Ghee">
+        <Field label="Name *" hint="For example: Premium Trail Tee">
           <input style={input} value={form.name} onChange={(e) => set('name', e.target.value)} />
         </Field>
 
@@ -234,19 +234,61 @@ export default function ProductForm({ productId }) {
           </div>
         ) : (
           <>
-            {form.variants.map((v, i) => (
-              <div key={i} style={{ background: '#f9fafb', borderRadius: 10, padding: 12, marginBottom: 10 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span style={{ fontWeight: 700, fontSize: 12.5, color: '#14532d' }}>Pack size #{i + 1}</span>
-                  <button type="button" onClick={() => removeVariant(i)}
-                    style={{ background: 'none', border: 'none', color: '#dc2626', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
-                    Delete
+            {form.variants.map((v, i) => {
+              /* `reserved` aur `soldCount` sirf DIKHANE ke liye hain.
+                 Form inhe bhejta hi nahi — server apni asli ginti
+                 khud chipkata hai. Isliye koi input nahi, sirf
+                 padhne ko. */
+              const held = Number(v.reserved) || 0;
+              const sold = Number(v.soldCount) || 0;
+              const left = Math.max(0, (Number(v.stock) || 0) - held);
+              const locked = held > 0 || sold > 0;
+
+              return (
+              <div key={v._id || i} style={{ background: '#f9fafb', borderRadius: 10, padding: 12, marginBottom: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
+                  <span style={{ fontWeight: 700, fontSize: 12.5, color: '#14532d' }}>
+                    {v.label ? v.label : `Option #${i + 1}`}
+                  </span>
+
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: '#374151', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={v.isActive !== false}
+                      onChange={(e) => setVariant(i, 'isActive', e.target.checked)} />
+                    On sale
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      /* Jo bika hai ya roka hua hai use hatane nahi
+                         dete — server bhi mana karta hai, par yahan
+                         rok dena behtar hai taaki admin form bhar
+                         kar Save par error na khaye. */
+                      if (held > 0) {
+                        alert(`${v.label || 'This option'} cannot be removed — ${held} ${held === 1 ? 'piece is' : 'pieces are'} held in a checkout right now.`);
+                        return;
+                      }
+                      if (sold > 0) {
+                        alert(`${v.label || 'This option'} has been sold ${sold} ${sold === 1 ? 'time' : 'times'}, so it cannot be removed.\n\nUntick "On sale" instead — old orders will still make sense.`);
+                        return;
+                      }
+                      removeVariant(i);
+                    }}
+                    style={{
+                      background: 'none', border: 'none', fontWeight: 700, fontSize: 12,
+                      cursor: locked ? 'not-allowed' : 'pointer',
+                      color: locked ? '#d1d5db' : '#dc2626',
+                    }}
+                    title={locked ? 'Sold or held — switch it off instead' : 'Remove'}
+                  >
+                    Remove
                   </button>
                 </div>
+
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(110px,1fr))', gap: 10 }}>
-                  <Field label="Size *"><input style={input} placeholder="500 g" value={v.label}
+                  <Field label="Size / pack *"><input style={input} placeholder="M  ·  500 g" value={v.label}
                     onChange={(e) => setVariant(i, 'label', e.target.value)} /></Field>
-                  <Field label="Daam ₹ *"><input type="number" style={input} value={v.price}
+                  <Field label="Price ₹ *"><input type="number" style={input} value={v.price}
                     onChange={(e) => setVariant(i, 'price', Number(e.target.value) || 0)} /></Field>
                   <Field label="MRP ₹"><input type="number" style={input} value={v.mrp}
                     onChange={(e) => setVariant(i, 'mrp', e.target.value)} /></Field>
@@ -255,9 +297,41 @@ export default function ProductForm({ productId }) {
                   <Field label="Weight (g)"><input type="number" style={input} value={v.weightGm}
                     onChange={(e) => setVariant(i, 'weightGm', Number(e.target.value) || 0)} /></Field>
                 </div>
+
+                {/* Asli ginti — server se. Admin ko pata chale ki
+                    "stock 10" ka matlab 10 bech sakte hain ya nahi. */}
+                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 10, paddingTop: 10, borderTop: '1px solid #eef0f2', fontSize: 12 }}>
+                  <span><strong style={{ color: left > 0 ? '#15803d' : '#b91c1c' }}>{left}</strong>
+                    <span style={{ color: '#9ca3af' }}> can be sold now</span></span>
+                  {held > 0 && (
+                    <span><strong style={{ color: '#b45309' }}>{held}</strong>
+                      <span style={{ color: '#9ca3af' }}> held in a checkout</span></span>
+                  )}
+                  <span><strong style={{ color: '#374151' }}>{sold}</strong>
+                    <span style={{ color: '#9ca3af' }}> sold</span></span>
+                </div>
+
+                {v.isActive === false && (
+                  <div style={{ fontSize: 11.5, color: '#92400e', marginTop: 8 }}>
+                    ⚠ Switched off — shoppers will not see this option.
+                  </div>
+                )}
+                {v.isActive !== false && left <= 0 && (
+                  <div style={{ fontSize: 11.5, color: '#92400e', marginTop: 8 }}>
+                    ⚠ Nothing left — shoppers will see this option as sold out.
+                  </div>
+                )}
               </div>
-            ))}
-            <button type="button" onClick={addVariant} style={btnLight}>+ Add a pack size</button>
+              );
+            })}
+            <button type="button" onClick={addVariant} style={btnLight}>+ Add a size or pack</button>
+
+            <div style={{ fontSize: 11.5, color: '#9ca3af', marginTop: 8, lineHeight: 1.6 }}>
+              Each option keeps its own stock. &ldquo;Held in a checkout&rdquo; is
+              someone paying right now — that is released automatically after
+              20 minutes if the payment never completes. The plain
+              <strong> Stock</strong> field above is not used while options exist.
+            </div>
           </>
         )}
 
@@ -273,7 +347,7 @@ export default function ProductForm({ productId }) {
         <Field label="Ingredients">
           <input style={input} value={form.ingredients} onChange={(e) => set('ingredients', e.target.value)} />
         </Field>
-        <Field label="Where it comes from" hint="Jaise: Chamoli, Uttarakhand">
+        <Field label="Where it comes from" hint="For example: Chamoli, Uttarakhand">
           <input style={input} value={form.sourceRegion} onChange={(e) => set('sourceRegion', e.target.value)} />
         </Field>
         <Field label="How to store">
