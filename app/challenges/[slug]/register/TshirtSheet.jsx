@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import KitImage from "../../../components/KitImage";
 
 /* T-shirt dekhne aur size chunne ki sheet.
  *
@@ -88,11 +89,11 @@ export default function TshirtSheet({ pkg, size = "", onClose, onPick }) {
                            cursor-zoom-in"
                 onClick={() => setZoom(true)}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <KitImage
                   src={images[shot]?.url}
                   alt={images[shot]?.alt || prod.title || pkg.label}
                   className="w-full aspect-square object-cover"
+                  label="Photo coming soon"
                 />
                 {label(images[shot]?.view) && (
                   <span className="absolute bottom-3 left-3 bg-black/70 text-white text-xs
@@ -120,7 +121,7 @@ export default function TshirtSheet({ pkg, size = "", onClose, onPick }) {
                         ${i === shot ? "border-red-600" : "border-transparent opacity-70"}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={im.url} alt={im.alt || ""} className="w-full h-full object-cover" />
+                      <KitImage src={im.url} alt={im.alt || ""} className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import KitImage from "../../../components/KitImage";
 import { useParams, useRouter } from "next/navigation";
 import Navbar from "../../../components/Navbar";
 import KitReviews from "./KitReviews";
@@ -180,11 +181,11 @@ export default function PremiumKitPage() {
             >
               {images.length ? (
                 <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <KitImage
                     src={images[shot]?.url}
                     alt={images[shot]?.alt || prod.title || pkg.label}
                     className="w-full aspect-square object-cover"
+                    label="Photo coming soon"
                   />
                   {view(images[shot]?.view) && (
                     <span className="absolute bottom-4 left-4 bg-black/70 text-white text-xs font-bold px-3 py-1.5 rounded-full">
@@ -216,7 +217,7 @@ export default function PremiumKitPage() {
                       ${i === shot ? "border-gray-900" : "border-transparent opacity-60 hover:opacity-100"}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={im.url} alt="" className="w-full h-full object-cover" />
+                    <KitImage src={im.url} alt="" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -310,7 +311,7 @@ export default function PremiumKitPage() {
                         <span className="block aspect-square bg-gray-50">
                           {d.images?.[0]?.url && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={d.images[0].url} alt={d.name}
+                            <KitImage src={d.images[0].url} alt={d.name}
                                  className="w-full h-full object-cover" />
                           )}
                         </span>
@@ -479,7 +480,7 @@ export default function PremiumKitPage() {
           aria-label="Photo"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={images[shot]?.url} alt={images[shot]?.alt || ""}
+          <KitImage src={images[shot]?.url} alt={images[shot]?.alt || ""}
                className="max-w-full max-h-full object-contain" />
           {images.length > 1 && (
             <p className="absolute bottom-6 text-white/70 text-sm">

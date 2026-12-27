@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import KitImage from "../../../components/KitImage";
 import TshirtSheet from "./TshirtSheet";
 
 /* Package chunne ka hissa.
@@ -154,12 +155,14 @@ export default function PackagePicker({
                   aur mobile par wo text ki jagah bhi kha rahi thi
                   (labels ek-ek line par aa gaye the). */}
               {photo && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                /* Load fail ho to placeholder — tooti tasveer ka
+                   icon nahi. Purani ImageKit URLs 429 deti hain. */
+                <KitImage
                   src={photo}
-                  alt=""
+                  alt={p.label || ""}
                   className="w-full h-28 sm:h-32 rounded-xl object-cover bg-white
                              border border-[#efe3c4] mb-3"
+                  label="Photo coming soon"
                 />
               )}
 

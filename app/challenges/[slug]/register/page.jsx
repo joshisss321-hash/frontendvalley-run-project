@@ -859,11 +859,21 @@ export default function RegisterPage() {
               <label className="block text-sm font-semibold text-gray-700 mb-1">
                 Have a ValleyRun Rewards coupon?
               </label>
-              {/* ⚠️ Sabse zaroori line.
 
-                  Ye wahi jagah hai jahan banda rukta hai aur
-                  support ko likhta hai ki "coupon kahan milega".
-                  Raasta yahin likha hona chahiye, kahin aur nahi. */}
+              {/* ⚠️ "may be eligible" — "are eligible" nahi.
+
+                  Reward sirf un logon ko milta hai jinka coupon
+                  bana ho. Agar yahan likh dein ki har purana
+                  participant eligible hai, to jiska coupon nahi
+                  bana wo support ko likhega — aur hum hi usse
+                  wada kar chuke honge. */}
+              <p className="text-xs text-gray-500 mb-1.5 leading-relaxed">
+                Already registered for a previous ValleyRun event? You may be
+                eligible for an exclusive returning participant discount!
+              </p>
+
+              {/* Sabse zaroori line — raasta yahin likha hona
+                  chahiye, kahin aur nahi. */}
               <p className="text-xs text-gray-500 mb-2 leading-relaxed">
                 Find your personal coupon in{" "}
                 <Link href="/profile?tab=reward"
@@ -921,6 +931,21 @@ export default function RegisterPage() {
                       A friend&apos;s referral code works here too.
                     </p>
                   )}
+
+                  {/* ⚠️ Naye runner ke liye.
+
+                      Coupon ka box dekh kar naya banda sochta hai
+                      ki wo kuch chhod raha hai — "mera coupon
+                      kahan hai?" Yahi sawaal support par aata
+                      hai. Isliye saaf likh diya ki ye hissa
+                      chhodna bilkul theek hai. */}
+                  <div className="mt-3 rounded-xl bg-gray-50 px-3 py-2.5">
+                    <p className="text-[11.5px] text-gray-500 leading-relaxed">
+                      <span className="font-semibold text-gray-600">New to ValleyRun? No worries!</span>{" "}
+                      This offer is for eligible returning participants. You can
+                      skip this section and continue with registration.
+                    </p>
+                  </div>
                 </>
               )}
             </div>

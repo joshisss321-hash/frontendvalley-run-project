@@ -142,6 +142,7 @@
 
 import { useEffect, useState } from "react";
 import RewardsBanner from "../../components/RewardsBanner";
+import KitImage from "../../components/KitImage";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "../../components/Navbar";
@@ -304,18 +305,17 @@ export default function ChallengeDetailPage() {
                                bg-white border border-gray-200 hover:border-gray-900
                                rounded-2xl p-3 pr-5 transition-colors group"
                   >
-                    {kit.product?.images?.[0]?.url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={kit.product.images[0].url}
-                        alt=""
-                        className="w-16 h-16 rounded-xl object-cover shrink-0 bg-gray-50"
-                      />
-                    ) : (
-                      <span className="w-16 h-16 rounded-xl bg-gray-50 grid place-items-center text-2xl shrink-0">
-                        &#128085;
-                      </span>
-                    )}
+                    {/* ⚠️ Pehle yahan sirf "url hai ya nahi" dekha jaata
+                        tha. Par asli dikkat ye thi ki url THA aur load
+                        nahi ho raha tha (purana ImageKit account har
+                        request par 429 deta hai) — to customer ko tooti
+                        tasveer ka icon dikhta tha. `KitImage` load fail
+                        hone par bhi wahi saaf placeholder dikhata hai. */}
+                    <KitImage
+                      src={kit.product?.images?.[0]?.url}
+                      alt={kit.label || "Premium race kit"}
+                      className="w-16 h-16 rounded-xl object-cover shrink-0 bg-gray-50"
+                    />
 
                     <span className="min-w-0 flex-1">
                       <span className="block text-[10px] font-extrabold tracking-[0.16em] text-red-600">

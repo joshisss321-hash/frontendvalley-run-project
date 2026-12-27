@@ -125,6 +125,16 @@ import { useStoreCart } from "@/lib/storeCart";
 export default function Navbar() {
   const [open, setOpen] = useState(false);
 
+  /* Mobile drawer ke andar Valley Store khula hai ya band.
+
+     ⚠️ Default band, aur drawer bandh hote hi dobara band ho jaata
+     hai (neeche `closeMenu`). Warna ek baar kholne ke baad agli
+     baar drawer khulte hi paanch category phir se dikhti, aur wahi
+     bhari-bhari list wapas aa jaati jisse bachna tha. */
+  const [shopOpen, setShopOpen] = useState(false);
+
+  const closeMenu = () => { setOpen(false); setShopOpen(false); };
+
   /* ⚠️ "Medal Store" yahan se hata diya gaya hai.
 
      Ab ek hi dukaan hai — Valley Store. Medals uski
@@ -182,7 +192,12 @@ export default function Navbar() {
         {/* Mobile menu button */}
         <button
           className="md:hidden text-gray-700 text-2xl"
-          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-label={open ? "Close menu" : "Open menu"}
+          /* Band karte waqt `closeMenu` — taaki Valley Store bhi
+             band ho jaye. Sirf `setOpen(false)` likhte to agli baar
+             drawer khulte hi paanch category phir dikhti. */
+          onClick={() => (open ? closeMenu() : setOpen(true))}
         >
           ☰
         </button>
@@ -219,30 +234,64 @@ export default function Navbar() {
                 <Link
                   href={l.href}
                   className="block text-gray-800 font-semibold py-2 hover:text-red-600 transition-colors duration-200"
-                  onClick={() => setOpen(false)} // auto-close mobile menu
+                  onClick={closeMenu} // auto-close mobile menu
                 >
                   {l.name}
                 </Link>
               </li>
             ))}
-            {/* Mobile par dropdown ki jagah seedhi list — chhoti
-                screen par menu ke andar menu kholna takleef deta hai */}
+            {/* ── Valley Store — ek parent, andar paanch category ──
+
+                Pehle yahan "SHOP" ka label tha aur uske neeche
+                paanchon link hamesha khule pade the. Chhoti screen
+                par us se drawer bhar jaata tha: Account aur cart
+                niche dhakel diye jaate the aur 360px par scroll
+                kiye bina dikhte hi nahi the.
+
+                Ab ek hi row hai jo khud khulti-bandh hoti hai.
+                Default band — drawer kholte hi saara menu ek nazar
+                mein aa jaana chahiye. Link aur route wahi ke wahi
+                hain, sirf unhe dikhane ka tareeka badla hai. */}
             <li className="pt-2 mt-1 border-t border-gray-100">
-              <div className="text-[11px] font-bold tracking-wider uppercase text-gray-400 py-1">
-                Shop
-              </div>
-            </li>
-            {shopLinks.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  className="block text-gray-800 font-semibold py-2 pl-3 hover:text-red-600 transition-colors duration-200"
-                  onClick={() => setOpen(false)}
+              <button
+                type="button"
+                onClick={() => setShopOpen((v) => !v)}
+                aria-expanded={shopOpen}
+                aria-controls="mobile-store-cats"
+                className="w-full flex items-center justify-between gap-3 py-3 text-left text-gray-800 font-semibold hover:text-red-600 transition-colors duration-200"
+              >
+                <span>Valley Store</span>
+                {/* Chevron — isi se pata chalta hai ki ye khulta hai.
+                    Bina iske banda tap hi nahi karta. */}
+                <svg
+                  width="16" height="16" viewBox="0 0 20 20" fill="none"
+                  aria-hidden="true"
+                  className="shrink-0 transition-transform duration-200"
+                  style={{ transform: shopOpen ? "rotate(180deg)" : "none" }}
                 >
-                  {l.name}
-                </Link>
+                  <path d="M5 7.5 10 12.5 15 7.5" stroke="currentColor"
+                        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </li>
+
+            {shopOpen && (
+              <li id="mobile-store-cats">
+                <ul className="space-y-1 pb-1">
+                  {shopLinks.map((l) => (
+                    <li key={l.href}>
+                      <Link
+                        href={l.href}
+                        className="block text-gray-700 font-semibold py-2.5 pl-4 border-l-2 border-gray-100 hover:text-red-600 hover:border-red-200 transition-colors duration-200"
+                        onClick={closeMenu}
+                      >
+                        {l.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </li>
-            ))}
+            )}
 
             {/* Account — mobile par bhi seedhi list, nested menu nahi */}
             <li className="pt-2 mt-1 border-t border-gray-100">
@@ -255,14 +304,14 @@ export default function Navbar() {
                 <Link
                   href={l.href}
                   className="block text-gray-800 font-semibold py-2 pl-3 hover:text-red-600 transition-colors duration-200"
-                  onClick={() => setOpen(false)}
+                  onClick={closeMenu}
                 >
                   {l.name}
                 </Link>
               </li>
             ))}
 
-            <li onClick={() => setOpen(false)} className="pt-2 mt-1 border-t border-gray-100">
+            <li onClick={closeMenu} className="pt-2 mt-1 border-t border-gray-100">
               <StoreCartIcon mobile />
             </li>
           </ul>

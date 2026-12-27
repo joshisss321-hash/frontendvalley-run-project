@@ -151,8 +151,26 @@ export default function EventPackagesPage() {
        ke package public par `buyable` nahi hota aur checkout bhi
        saaf mana kar deta hai. Yaani sizes fail ho bhi jaayein to
        bikega nahi. */
+    /* ⚠️ `designs`, `sizes` aur `sold` yahan se NAHI jaate.
+
+       Pehle `{...pkg}` poora bhej dete the. Us pkg mein backend ka
+       banaya hua synthetic "design 1" hota hai jiski id KHALI hai
+       (wo `product` se banta hai, DB mein alag se hota hi nahi).
+       Use wapas bhejte hi schema mana kar deta tha:
+
+         Validation failed: packages.0.designs.0.id: Path 'id' is required.
+
+       Ye page designs ka maalik hai hi nahi — unhe DesignsPanel
+       apne Save se sambhalta hai, aur wahan `stripRuntime` yahi
+       kaam pehle se karta hai. `sizes` aur `sold` bhi runtime ke
+       hain, config ke nahi.
+
+       Chhodne ka matlab mitana nahi: jo field update mein nahi
+       jaata, Mongoose use waise hi rehne deta hai. */
+    const { designs, sizes: _pkgSizes, sold, ...pkgConfig } = pkg;
+
     const cfg = await adminAPI.packages.saveConfig(id, [{
-      ...pkg,
+      ...pkgConfig,
       price,
       compareAtPrice: Number(pkg.compareAtPrice) || 0,
       sortOrder: 1,
