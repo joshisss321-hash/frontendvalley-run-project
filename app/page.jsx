@@ -1300,6 +1300,7 @@ import StoriesSection from "./components/StoriesSection";
 // Pichhle events ke bache hue medal — homepage par jhalak
 import ValleyStoreSection from "./components/ValleyStoreSection";
 import RewardsBanner from "./components/RewardsBanner";
+import MedalStoreSection from "./components/MedalStoreSection";
 
 const WHATSAPP_URL = "https://whatsapp.com/channel/0029VbCM5KOBVJl3FdMMHI3M";
 
@@ -1396,7 +1397,21 @@ export default function HomePage() {
           karta, isliye yahan koi shart nahi likhni padti. */}
       <RewardsBanner variant="home" />
 
+      {/* ⚠️ DONO yahan hain, jaan-boojh kar — thodi der ke liye.
+
+          Valley Store ka public API `STORE_ENABLED` ke peeche band
+          hai. Us haalat mein `ValleyStoreSection` khud kuch render
+          nahi karta (data hi nahi aata), to homepage par koi
+          shopping section bachta hi nahi — jabki medal store aaj
+          bhi bik raha hai.
+
+          `MedalStoreSection` isliye wapas aaya hai. Jaise hi
+          Render par STORE_ENABLED=true hoga, ValleyStoreSection
+          apne aap dikhne lagega aur phir is purane section ko
+          hataya ja sakta hai. */}
       <ValleyStoreSection />
+      <MedalStoreSection />
+
       {pastEvents.length > 0 && <Past events={pastEvents} router={router} />}
       <CTA router={router} />
     </div>

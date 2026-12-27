@@ -44,16 +44,30 @@ const nextConfig = {
      Order ke page ko kabhi homepage par mat bhejna — wahan se
      customer ko kuch nahi milta. */
   async redirects() {
-    return [
-      { source: '/medal-store',                destination: '/store/category/medals-collectibles', permanent: true },
-      { source: '/medal-store/cart',           destination: '/store/cart',                         permanent: true },
-      { source: '/medal-store/checkout',       destination: '/store/checkout',                     permanent: true },
-      { source: '/medal-store/order/:orderNo', destination: '/store/order/:orderNo',               permanent: true },
+    /* ⚠️ Ye redirects JAAN-BOOJH KAR band hain.
 
-      /* Ye sabse aakhir mein — warna `cart`, `checkout` aur `order`
-         bhi `:slug` samajh liye jaate. Next.js upar se neeche
-         milata hai. */
-      { source: '/medal-store/:slug',          destination: '/store/product/:slug',                permanent: true },
+       Ek baar live ja chuke the aur customer ko toda tha: wo
+       `/medal-store` se `/store/...` par bhej dete hain, par
+       Valley Store ka public API `STORE_ENABLED` ke peeche band
+       hai, to wahan "The store is not open yet" milta tha. Purana
+       chalta hua medal store pahunch se bahar ho gaya tha.
+
+       Sahi tarteeb ye hai:
+         1. Render par STORE_ENABLED=true karo
+         2. /store sach mein chal raha hai, ye kholkar dekho
+         3. TAB ye redirects wapas chalu karo
+
+       Tab tak `/medal-store` ke purane page hi chalte rahenge.
+       Unki files app/medal-store/ mein jyun ki tyun hain. */
+    return [
+      // { source: '/medal-store',                destination: '/store/category/medals-collectibles', permanent: true },
+      // { source: '/medal-store/cart',           destination: '/store/cart',                         permanent: true },
+      // { source: '/medal-store/checkout',       destination: '/store/checkout',                     permanent: true },
+      // { source: '/medal-store/order/:orderNo', destination: '/store/order/:orderNo',               permanent: true },
+      //
+      // /* Ye sabse aakhir mein — warna `cart`, `checkout` aur `order`
+      //    bhi `:slug` samajh liye jaate. Next.js upar se neeche milata hai. */
+      // { source: '/medal-store/:slug',          destination: '/store/product/:slug',                permanent: true },
     ]
   }
 };
