@@ -55,9 +55,12 @@ function ProfileInner() {
      yahan hamesha "overview" se shuru karte, to banda login karne
      ke baad profile par pahunchta aur coupon phir bhi dhoondhta —
      yaani poora CTA bekaar. */
+  /* ⚠️ `?tab=reward` abhi bhi kaam karta hai — bas ab wo tab
+     nahi badalta, kyunki Rewards tabs se bahar sabse upar hai.
+     Homepage ka CTA, navbar aur checkout ka link sab isi URL par
+     bhejte hain; unhe badalne ki zaroorat nahi padi. */
   const search = useSearchParams();
-  const wanted = search.get("tab");
-  const [tab,     setTab]     = useState(wanted === "reward" ? "reward" : "overview");
+  const [tab,     setTab]     = useState("overview");
   const [copied,  setCopied]  = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [lastSync,   setLastSync]   = useState(null);
@@ -130,9 +133,8 @@ function ProfileInner() {
     router.replace("/login");
   };
 
-  useEffect(() => {
-    if (tab === "reward") trackRewards("page_view");
-  }, [tab]);
+  /* Rewards ab hamesha dikhta hai, isliye page khulte hi ginti */
+  useEffect(() => { trackRewards("page_view"); }, []);
 
   const copyCoupon = () => {
     if (!loyalty?.coupon?.code) return;
@@ -202,16 +204,16 @@ function ProfileInner() {
     { key: "medals",    label: "Medal Tracking" },
     { key: "stats",     label: "Stats & Coach" },
     { key: "referrals", label: "Refer & Earn" },
-    /* ⚠️ Pehle ye tab sirf coupon hone par dikhta tha.
-
-       Par ab homepage ka CTA sabko `?tab=reward` par bhejta hai.
-       Jiske paas coupon nahi, use khali page milta — aur wahi
-       banda support ko likhta ki "mera coupon kahan hai".
-
-       Isliye tab hamesha dikhta hai, aur na hone par saaf likha
-       jaata hai ki kyun aur kya karna hai. */
-    { key: "reward", label: "ValleyRun Rewards" },
   ];
+  /* ⚠️ "ValleyRun Rewards" ab TAB NAHI hai.
+
+     Tab mein rakhne se banda use dekhta hi nahi tha — profile
+     kholta, Overview padhta, aur chala jaata. Coupon mojood
+     hone ke bawajood wo support ko likhta ki "mera coupon kahan
+     hai". Isliye ab wo header ke theek neeche hai, har baar,
+     bina kisi click ke.
+
+     Tab bhi rakhte to ek hi cheez do jagah dikhti. */
 
   return (
     <main className="bg-gray-50 min-h-screen flex flex-col">
@@ -250,6 +252,42 @@ function ProfileInner() {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* ═══════════ VALLEYRUN REWARDS — SABSE UPAR ═══════════
+
+            Header ke theek neeche, tabs se PEHLE. Jaan-boojh kar:
+            jab tak ye tab ke andar tha, log ise dekhte hi nahi
+            the.
+
+            Teen haalat, teenon saaf:
+              loyalty null  → abhi pata nahi, "checking" dikhao.
+                              "aap eligible nahi" likhna sabse
+                              bura hota — wo jhooth bhi ho sakta
+                              hai aur banda wapas nahi aata.
+              coupon hai    → poora card
+              coupon nahi   → wajah aur support ka raasta        */}
+        <div className="mb-6">
+          {loyalty === null ? (
+            <div className="rounded-3xl ring-1 ring-gray-200 bg-white p-6 sm:p-7">
+              <div className="flex items-center gap-3">
+                <span className="w-5 h-5 rounded-full border-2 border-gray-200 border-t-gray-500 animate-spin" aria-hidden="true" />
+                <div>
+                  <div className="text-[11px] font-bold tracking-[2px] uppercase text-gray-400">
+                    ValleyRun Rewards
+                  </div>
+                  <div className="text-[14px] text-gray-600 mt-1">
+                    Checking if a reward is waiting for you…
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : loyalty?.coupon ? (
+            <RewardCard loyalty={loyalty} copied={copied} onCopy={copyCoupon} />
+          ) : (
+            <NoReward sibling={loyalty?.sibling}
+              eligible={loyalty?.eligible} pending={loyalty?.pending} />
+          )}
         </div>
 
         {/* ─── Tabs ─── */}
@@ -625,15 +663,6 @@ function ProfileInner() {
         )}
 
         {/* ═══════════ REFERRALS ═══════════ */}
-        {/* ═══════════ VALLEYRUN REWARDS ═══════════ */}
-        {tab === "reward" && (
-          loyalty === null
-            ? <div className="text-center py-14 text-gray-400">Checking your rewards…</div>
-            : loyalty?.coupon
-              ? <RewardCard loyalty={loyalty} copied={copied} onCopy={copyCoupon} />
-              : <NoReward sibling={loyalty?.sibling} />
-        )}
-
         {tab === "referrals" && (
           <div className="space-y-6">
 
@@ -790,15 +819,21 @@ function RewardCard({ loyalty, copied, onCopy }) {
     <div className="space-y-5">
       <div className="rounded-3xl overflow-hidden ring-1 ring-gray-200 bg-white">
 
-        {/* ── Sir ── */}
-        <div className="bg-gradient-to-br from-gray-900 to-gray-800 text-white p-6 sm:p-8">
+        {/* ── Sir ──
+
+            ⚠️ Mobile par jaan-boojh kar chhota. Pehle ye bada tha
+            aur coupon 927px par chala jaata tha — yaani 844px ki
+            screen par banda ko scroll karna padta, jabki wo yahan
+            aaya hi coupon ke liye hai. Padding, heading aur sub-line
+            teenon mobile par kam hain; desktop par jaise the. */}
+        <div className="bg-gradient-to-br from-gray-900 to-gray-800 text-white px-5 py-4 sm:p-8">
           <div className="text-[11px] font-bold tracking-[2px] uppercase text-amber-300">
-            Your Returning Runner Reward
+            ValleyRun Rewards
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black mt-3 leading-tight">
+          <h2 className="text-lg sm:text-3xl font-black mt-1.5 sm:mt-3 leading-tight">
             Thank you for coming back.
           </h2>
-          <p className="text-white/70 text-sm mt-3 leading-relaxed">
+          <p className="hidden sm:block text-white/70 text-sm mt-3 leading-relaxed">
             You have finished{" "}
             <strong className="text-white">
               {previousRegistrations} {previousRegistrations === 1 ? "challenge" : "challenges"}
@@ -809,20 +844,12 @@ function RewardCard({ loyalty, copied, onCopy }) {
 
         <div className="p-6 sm:p-8">
 
-          {/* ── Do darein — dono backend se ── */}
-          {offer && (
-            <div className="grid sm:grid-cols-2 gap-3 mb-6">
-              <div className="rounded-2xl bg-gray-50 ring-1 ring-gray-200 p-4">
-                <div className="text-3xl font-black text-gray-900">{offer.normalPercent}% OFF</div>
-                <div className="text-[13px] text-gray-500 mt-1">Normal registration</div>
-              </div>
-              <div className="rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-4">
-                <div className="text-3xl font-black text-amber-800">{offer.tshirtPercent}% OFF</div>
-                <div className="text-[13px] text-amber-700 mt-1">Registration with T-shirt</div>
-              </div>
-            </div>
-          )}
+          {/* ── Coupon — SABSE PEHLE ──
 
+              ⚠️ Pehle do percent tiles upar thin aur coupon unke
+              neeche. Mobile par us se code fold ke neeche chala
+              jaata tha. Banda yahan "16% OFF" padhne nahi, apna
+              code lene aaya hai — isliye code pehle. */}
           {/* ── Coupon ── */}
           <div className="text-[11px] font-bold tracking-wider uppercase text-gray-400 mb-2">
             Your coupon
@@ -846,6 +873,22 @@ function RewardCard({ loyalty, copied, onCopy }) {
               {copied ? "✓ Copied" : "Copy coupon"}
             </button>
           </div>
+
+
+          {/* ── Do darein — dono backend se ──
+              Code ke NEECHE, jaan-boojh kar. */}
+          {offer && (
+            <div className="grid sm:grid-cols-2 gap-3 mt-5 mb-1">
+              <div className="rounded-2xl bg-gray-50 ring-1 ring-gray-200 p-4">
+                <div className="text-3xl font-black text-gray-900">{offer.normalPercent}% OFF</div>
+                <div className="text-[13px] text-gray-500 mt-1">Normal registration</div>
+              </div>
+              <div className="rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-4">
+                <div className="text-3xl font-black text-amber-800">{offer.tshirtPercent}% OFF</div>
+                <div className="text-[13px] text-amber-700 mt-1">Registration with T-shirt</div>
+              </div>
+            </div>
+          )}
 
           {/* ── Haalat ── */}
           <div className={`inline-flex items-center gap-2 mt-4 px-3 py-1.5 rounded-full text-[12px] font-bold ${st.bg} ${st.text}`}>
@@ -936,7 +979,48 @@ function RewardCard({ loyalty, copied, onCopy }) {
    wo kahan likhe. Warna wahi banda support ko message karta hai —
    aur yahi cheez roknі thi.
    ═══════════════════════════════════════════════════════════════ */
-function NoReward({ sibling }) {
+function NoReward({ sibling, eligible, pending }) {
+  /* ⚠️ Teen bilkul alag haalat, teenon ka alag jawab.
+
+     Sabse khatarnak ye hai: banda ELIGIBLE hai, par uska coupon
+     abhi bana nahi (campaign chalu nahi, ya uska number admin ke
+     faisle ka intezaar kar raha hai). Use "aap eligible nahi"
+     dikhana saaf jhooth hai — aur wahi banda support ko likhta
+     hai, ya dobara kabhi nahi aata. */
+  const waiting = eligible && !sibling;
+
+  if (waiting) {
+    return (
+      <div className="rounded-3xl ring-1 ring-amber-200 bg-amber-50 overflow-hidden">
+        <div className="p-6 sm:p-7">
+          <div className="text-[11px] font-bold tracking-[2px] uppercase text-amber-700">
+            ValleyRun Rewards
+          </div>
+          <h2 className="text-xl sm:text-2xl font-black text-gray-900 mt-2.5 leading-snug">
+            You qualify — your reward is on the way
+          </h2>
+          <p className="text-[14px] text-amber-900/80 mt-3 leading-relaxed">
+            {pending === "shared-phone"
+              ? "Your mobile number is linked to more than one ValleyRun account, so our team is confirming which one the reward belongs to."
+              : "You have run with us before, so a returning runner reward is being prepared for your account."}
+          </p>
+          <p className="text-[13px] text-amber-800/70 mt-3 leading-relaxed">
+            Check back here shortly — your coupon will appear on this page.
+          </p>
+
+          {pending === "shared-phone" && (
+            <a
+              href="mailto:support@valleyrun.com?subject=ValleyRun%20Rewards%20-%20shared%20mobile%20number"
+              className="inline-block mt-5 px-5 py-2.5 rounded-xl bg-gray-900 text-white font-bold text-[13px] hover:bg-black transition"
+            >
+              Contact support
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-3xl ring-1 ring-gray-200 bg-white overflow-hidden">
       <div className="bg-gray-900 text-white p-6 sm:p-8">
@@ -981,8 +1065,9 @@ function NoReward({ sibling }) {
           </>
         ) : (
         <p className="text-[14.5px] text-gray-600 leading-relaxed">
-          ValleyRun Rewards are available to eligible previous participants.
-          Sign in using the account you used for your earlier registration.
+          ValleyRun Rewards are for runners who have already registered for a
+          ValleyRun event. We could not find a completed registration on this
+          account — please sign in with the account you used back then.
         </p>
         )}
 
@@ -990,10 +1075,16 @@ function NoReward({ sibling }) {
           <div className="text-[11px] font-bold tracking-wider uppercase text-gray-400 mb-2">
             Common reasons
           </div>
+          {/* ⚠️ Yahan pehle likha tha "Your first ValleyRun event
+              has not finished yet" — ab wo JHOOTH hai. Reward ke
+              liye event khatam hona zaroori nahi; sirf ek
+              successful (paid) registration chahiye. Galat wajah
+              batane se banda intezaar karta rehta hai jabki
+              masla kuch aur hai. */}
           <ul className="text-[13px] text-gray-600 space-y-1.5 list-disc list-inside leading-relaxed">
             <li>You registered earlier with a different email address.</li>
-            <li>Your first ValleyRun event has not finished yet.</li>
-            <li>The rewards campaign has not started for your event.</li>
+            <li>Your earlier payment did not go through, so the registration was never completed.</li>
+            <li>The rewards campaign has not started yet.</li>
           </ul>
         </div>
 
