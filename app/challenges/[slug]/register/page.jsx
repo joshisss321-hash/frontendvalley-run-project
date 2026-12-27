@@ -273,7 +273,7 @@ import PaymentBox from "../../../components/PaymentBox";
 import PackagePicker from "./PackagePicker";
 import { getSavedReferral } from "../../../components/ReferralCapture";
 import { getAttributionToken } from "@/app/components/AttributionCapture";
-import { userAPI } from "../../../../lib/userApi";
+import { userAPI, getUserToken } from "../../../../lib/userApi";
 import { CATEGORY_GROUPS } from "../../../../lib/categories";
 
 /* Sabse aam email typo — inhi ki wajah se OTP aur certificate wapas
@@ -542,11 +542,30 @@ export default function RegisterPage() {
     const attrToken = await getAttributionToken();
 
     try {
+      /* ⚠️ LOYALTY COUPON KE LIYE TOKEN YAHAN BHEJNA ZAROORI HAI.
+
+         Ye live par toot chuka hai: coupon apply hota tha, ₹587
+         bhi dikhta tha, par Pay dabate hi "Please sign in with
+         the account that received this coupon" aa jaata.
+
+         Wajah: `/api/coupon/validate` userApi se jaata hai jo
+         token khud lagata hai, par ye fetch sirf Content-Type
+         bhejta tha. Server ko user mila hi nahi, aur loyalty
+         coupon ki maalik-jaanch fail ho gayi.
+
+         Token na ho to header jaata hi nahi — guest registration
+         (jo aaj bhi sabse zyada hoti hai) bilkul pehle jaisi
+         chalti hai. */
+      const userToken = getUserToken();
+
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/api/payment/create-order`,
         {
           method:  "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(userToken ? { Authorization: `Bearer ${userToken}` } : {}),
+          },
           // ✅ FIX: notes mein poora form data bhejo
           // Webhook yahan se data uthayega agar user back press kare
           body: JSON.stringify({
