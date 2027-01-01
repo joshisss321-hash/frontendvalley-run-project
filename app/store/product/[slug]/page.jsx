@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import VariantPicker from "../../VariantPicker";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { cartAdd } from "@/lib/storeCart";
@@ -19,6 +20,7 @@ export default function ProductDetail() {
 
   const [img, setImg] = useState(0);
   const [variant, setVariant] = useState(null);
+  const [sizeGuide, setSizeGuide] = useState(false);
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState(null);     // cart mein daalne ka jawab
 
@@ -153,33 +155,31 @@ export default function ProductDetail() {
                 )}
               </div>
 
-              {/* ── Pack size ── */}
+              {/* ── Rang aur naap ──
+                  Purana flat selector hata diya: kapdon mein
+                  "Black / S, Black / M, Black / L, White / S…"
+                  pandrah chips ban jaate the, aur customer ko
+                  dhoondhna padta tha ki uske naap mein kaunsa
+                  rang bacha hai. VariantPicker rang aur naap alag
+                  karta hai; bina-rang wale products par wahi
+                  seedhi list dikhata hai jaisi pehle thi. */}
               {hasVariants && (
-                <div style={{ marginTop: 26 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: C.ink, marginBottom: 10 }}>Pack size</div>
-                  <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
-                    {p.variants.map((v) => {
-                      const on = v._id === variant;
-                      return (
-                        <button key={v._id} onClick={() => v.inStock && setVariant(v._id)} disabled={!v.inStock}
-                          style={{
-                            padding: "11px 18px", borderRadius: 11, cursor: v.inStock ? "pointer" : "not-allowed",
-                            fontFamily: "inherit", fontSize: 13.5, fontWeight: 700, textAlign: "left",
-                            background: on ? C.forest : C.white,
-                            color: on ? "#fff" : v.inStock ? C.ink : C.muted,
-                            border: `1.5px solid ${on ? C.forest : C.line}`,
-                            opacity: v.inStock ? 1 : .55,
-                            textDecoration: v.inStock ? "none" : "line-through",
-                          }}>
-                          <div>{v.label}</div>
-                          <div style={{ fontSize: 12, fontWeight: 600, opacity: .85, marginTop: 2 }}>
-                            {rupees(v.price)}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <VariantPicker variants={p.variants} value={variant} onChange={setVariant} />
+              )}
+
+              {/* ── Size guide ──
+                  Sirf tab jab admin ne sach mein bhara ho. Khali
+                  "Size guide" link khol kar khali box dikhana
+                  customer ka waqt kharab karna hai. */}
+              {(p.clothing?.sizeChart?.length > 0 || p.clothing?.sizeChartImage) && (
+                <button type="button" onClick={() => setSizeGuide(true)}
+                  style={{
+                    marginTop: 12, background: "none", border: "none", padding: 0,
+                    fontFamily: "inherit", fontSize: 13, fontWeight: 700,
+                    color: C.forest, textDecoration: "underline", cursor: "pointer",
+                  }}>
+                  View size guide
+                </button>
               )}
 
               {/* ── Kitne ── */}
@@ -246,6 +246,23 @@ export default function ProductDetail() {
               {/* ── Detail ── */}
               <div style={{ marginTop: 32, borderTop: `1px solid ${C.line}` }}>
                 <Detail label="About this product" value={p.longDesc} />
+
+                {/* ── Medal ki spec ──
+                    Har row tabhi dikhti hai jab bhari ho. Khali
+                    rows wali table se koi table na hona behtar
+                    hai — aadhi bhari table bharose ko todti hai. */}
+                <Detail label="Material"   value={p.medal?.material} />
+                <Detail label="Dimensions" value={p.medal?.dimensions} />
+                <Detail label="Finish"     value={p.medal?.finish} />
+                <Detail label="Ribbon"     value={p.medal?.ribbonDetails} />
+                <Detail label="Packaging"  value={p.medal?.packaging} />
+
+                {/* ── Kapde ── */}
+                <Detail label="Fabric" value={p.clothing?.fabric} />
+                <Detail label="Weight" value={p.clothing?.gsm ? `${p.clothing.gsm} GSM` : ""} />
+                <Detail label="Fit"    value={p.clothing?.fit} />
+                <Detail label="Care"   value={p.clothing?.careInstructions} />
+
                 <Detail label="Ingredients" value={p.ingredients} />
                 <Detail label="Storage" value={p.storage} />
                 <Detail label="Shelf life" value={p.shelfLife} />
@@ -289,6 +306,65 @@ export default function ProductDetail() {
           )}
         </div>
       </section>
+
+      {/* ── Size guide ──
+          Modal, kyunki customer size chunte-chunte yahan aata hai
+          aur wapas usi jagah lautna chahta hai. Naye page par
+          bhejte to uska chuna hua rang kho jaata. */}
+      {sizeGuide && (
+        <div
+          onClick={() => setSizeGuide(false)}
+          style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", zIndex: 300,
+            display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
+          }}>
+          <div onClick={(e) => e.stopPropagation()}
+            style={{ background: "#fff", borderRadius: 18, padding: 24, maxWidth: 520, width: "100%", maxHeight: "85vh", overflowY: "auto" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h3 className="vs-h3" style={{ margin: 0, fontSize: 20 }}>Size guide</h3>
+              <button onClick={() => setSizeGuide(false)} aria-label="Close"
+                style={{ background: "none", border: "none", fontSize: 26, lineHeight: 1, cursor: "pointer", color: C.muted }}>
+                ×
+              </button>
+            </div>
+
+            {p.clothing?.sizeChart?.length > 0 && (
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
+                <thead>
+                  <tr>
+                    {["Size", "Chest", "Length", "Sleeve"].map((h) => (
+                      <th key={h} style={{ textAlign: "left", padding: "9px 10px", borderBottom: `1.5px solid ${C.line}`, fontSize: 11.5, textTransform: "uppercase", letterSpacing: .5, color: C.muted }}>
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {p.clothing.sizeChart.map((r, i) => (
+                    <tr key={i}>
+                      <td style={{ padding: "9px 10px", borderBottom: `1px solid ${C.line}`, fontWeight: 700 }}>{r.size}</td>
+                      <td style={{ padding: "9px 10px", borderBottom: `1px solid ${C.line}` }}>{r.chest || "—"}</td>
+                      <td style={{ padding: "9px 10px", borderBottom: `1px solid ${C.line}` }}>{r.length || "—"}</td>
+                      <td style={{ padding: "9px 10px", borderBottom: `1px solid ${C.line}` }}>{r.sleeve || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {p.clothing?.sizeChartImage && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.clothing.sizeChartImage} alt="Size guide"
+                style={{ width: "100%", marginTop: 14, borderRadius: 10 }} />
+            )}
+
+            <p style={{ fontSize: 12.5, color: C.muted, marginTop: 14, lineHeight: 1.65 }}>
+              Measurements are in inches and taken flat. Allow a small variation
+              between pieces.
+            </p>
+          </div>
+        </div>
+      )}
 
       <style>{`@media(max-width:860px){ .vs-pd{ grid-template-columns:1fr!important; gap:28px!important } }`}</style>
     </StorePage>

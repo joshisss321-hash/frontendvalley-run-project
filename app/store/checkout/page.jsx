@@ -303,7 +303,14 @@ export default function StoreCheckout() {
               <div key={`${i.slug}|${i.variantId || ""}`} style={line}>
                 <span style={{ flex: 1 }}>
                   {i.name}
-                  {i.variantLabel && <span style={{ color: "#9ca3af" }}> · {i.variantLabel}</span>}
+                  {/* Kapdon par rang aur size saaf — "White / L" se
+                      customer ko ye bharosa nahi hota ki usne sahi
+                      chuna. Baaki products par purana label hi. */}
+                  {(i.colour || i.size)
+                    ? <span style={{ color: "#9ca3af" }}>
+                        {i.colour ? ` · ${i.colour}` : ""}{i.size ? ` · Size ${i.size}` : ""}
+                      </span>
+                    : i.variantLabel && <span style={{ color: "#9ca3af" }}> · {i.variantLabel}</span>}
                   <span style={{ color: "#9ca3af" }}> × {i.qty}</span>
                 </span>
               </div>

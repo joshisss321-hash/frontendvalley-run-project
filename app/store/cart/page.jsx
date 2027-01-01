@@ -140,7 +140,25 @@ export default function StoreCart() {
                       {i.name}
                     </Link>
                     {i.variantLabel && (
-                      <div style={{ fontSize: 13, color: "#6b7280", marginTop: 2 }}>{i.variantLabel}</div>
+                      /* Kapdon par rang aur size alag chips mein —
+                         "Black / L" ek line mein padhne se customer
+                         ko ye bharosa nahi hota ki usne sahi chuna. */
+                      i.colour || i.size ? (
+                        <div style={{ display: "flex", gap: 6, marginTop: 5, flexWrap: "wrap" }}>
+                          {i.colour && (
+                            <span style={{ fontSize: 12, fontWeight: 600, background: "#f3f4f6", color: "#374151", padding: "3px 9px", borderRadius: 20 }}>
+                              {i.colour}
+                            </span>
+                          )}
+                          {i.size && (
+                            <span style={{ fontSize: 12, fontWeight: 700, background: "#111", color: "#fff", padding: "3px 9px", borderRadius: 20 }}>
+                              Size {i.size}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: 13, color: "#6b7280", marginTop: 2 }}>{i.variantLabel}</div>
+                      )
                     )}
                     <div style={{ fontSize: 13, color: "#9ca3af", marginTop: 2 }}>
                       {rupees(unit)} each

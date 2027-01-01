@@ -170,7 +170,13 @@ export default function StoreHome() {
           <div className="vs-wrap">
             <div style={{ maxWidth: 560, marginBottom: 54 }}>
               <span className="vs-eyebrow">The Collections</span>
-              <h2 className="vs-h2">Four ways into the valley.</h2>
+              {/* ⚠️ Ginti hardcode nahi. Pehle "Four ways" likha tha,
+                  aur category teen ho gayin — heading jhooth bolne
+                  lagi. Ab wo khud gin leti hai. */}
+              <h2 className="vs-h2">
+                {["", "One way", "Two ways", "Three ways", "Four ways", "Five ways"][categories.length]
+                  || `${categories.length} ways`} into the valley.
+              </h2>
               <p className="vs-lead">
                 Each collection is small on purpose. We would rather carry a few
                 things worth keeping than a catalogue of everything.

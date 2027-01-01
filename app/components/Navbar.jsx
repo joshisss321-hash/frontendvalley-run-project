@@ -166,12 +166,21 @@ export default function Navbar() {
     { name: "ValleyRun Rewards", href: "/profile?tab=reward" },
   ];
 
+  /* ⚠️ TEEN categories, chaar nahi.
+
+     "Valley Pure" hata diya gaya hai. Saara qudrati saamaan —
+     ghee, shahad, shilajit — ab "Wellness & Natural Products"
+     mein hai. Do jagah rakhne se customer ko dhoondhna padta tha
+     ki shahad kahan hai, aur dono mein se ek hamesha khali
+     dikhti thi.
+
+     Slugs backend ki categories se hu-ba-hu milne chahiye —
+     `scripts/storeCategories.js` inhi teen ko banata hai. */
   const shopLinks = [
     { name: "Explore Valley Store",        href: "/store" },
     { name: "Medals & Collectibles",       href: "/store/category/medals-collectibles" },
     { name: "Clothing & Apparel",          href: "/store/category/clothing-apparel" },
-    { name: "Valley Pure",                 href: "/store/category/valley-pure" },
-    { name: "Wellness & Natural Products", href: "/store/category/wellness-natural" },
+    { name: "Wellness & Natural Products", href: "/store/category/wellness-natural-products" },
   ];
 
   return (

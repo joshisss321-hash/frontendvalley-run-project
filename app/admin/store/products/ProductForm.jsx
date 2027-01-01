@@ -5,7 +5,20 @@ import { useRouter } from 'next/navigation';
 import { adminAPI } from '@/lib/api';
 import { Card, Field, input, btnPrimary, btnLight } from '../StoreShell';
 
+/* Product ki kismein. Har kism apne hi kaam ke field dikhati hai —
+   medal ke form mein "Fabric" poochna aur kapde ke form mein
+   "Ribbon details" poochna, dono hi admin ka waqt khaate hain. */
+const TYPES = [
+  { key: 'medal',    name: 'Medal & Collectible',    icon: '🏅', hint: 'Finisher medals from past events' },
+  { key: 'clothing', name: 'Clothing & Apparel',     icon: '👕', hint: 'Tees, hoodies, sweatshirts — with colour and size' },
+  { key: 'food',     name: 'Wellness & Natural',     icon: '🍯', hint: 'Ghee, honey, shilajit and more' },
+  { key: 'other',    name: 'Other Product',          icon: '📦', hint: 'Anything that does not fit above' },
+];
+
 const BLANK = {
+  productType: '',
+  medal:    { material: '', dimensions: '', finish: '', ribbonDetails: '', packaging: '' },
+  clothing: { fabric: '', gsm: 0, fit: '', careInstructions: '', sizeChartImage: '', sizeChart: [] },
   name: '', shortDesc: '', longDesc: '', categories: [],
   images: [], featuredImage: '',
   price: 0, mrp: '', sku: '', stock: 0, unit: '', weightGm: 0,
@@ -27,6 +40,11 @@ export default function ProductForm({ productId }) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [useVariants, setUseVariants] = useState(false);
+
+  /* Colour/size generator ke input. Comma se alag — admin ko
+     "Black, White, Navy" type karna hi sabse aasaan lagta hai. */
+  const [colourInput, setColourInput] = useState('');
+  const [sizeInput, setSizeInput]     = useState('S, M, L, XL, XXL');
   const [showLegal, setShowLegal] = useState(false);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -45,6 +63,15 @@ export default function ProductForm({ productId }) {
         categories: (p.categories || []).map((c) => c._id || c),
       });
       setUseVariants((p.variants || []).length > 0);
+
+      /* Edit kholte waqt maujooda colour/size wapas bhar do, warna
+         admin ko lagta hai ki generator khali hai aur wo dobara
+         type karke sab kuch bana deta hai. */
+      const vs = p.variants || [];
+      const cols = [...new Set(vs.map((v) => v.colour).filter(Boolean))];
+      const szs  = [...new Set(vs.map((v) => v.size).filter(Boolean))];
+      if (cols.length) setColourInput(cols.join(', '));
+      if (szs.length)  setSizeInput(szs.join(', '));
       setLoading(false);
     });
   }, [productId]);
@@ -85,6 +112,60 @@ export default function ProductForm({ productId }) {
     setForm((f) => ({ ...f, variants: f.variants.filter((_, j) => j !== i) }));
 
   /* ── Save ── */
+  /* Nested (medal.material, clothing.fabric) ke liye alag setter.
+     `set()` top-level ke liye hai; use nested par chalate to poora
+     object overwrite ho jaata. */
+  const setIn = (group, k, v) =>
+    setForm((f) => ({ ...f, [group]: { ...(f[group] || {}), [k]: v } }));
+
+  /* ── Colour × size se variants ──
+
+     ⚠️ Ye usi `form.variants` array mein likhta hai jise form
+     pehle se sambhalta hai. Naya parallel system banate to stock,
+     cart aur checkout ko do jagah se hisaab karna padta.
+
+     `label` wahi purani pehchaan rehti hai ("Black / L"), isliye
+     neeche ka kuch bhi badalna nahi pada.
+
+     Jo combination PEHLE SE hai use haath nahi lagate — uska
+     stock, SKU aur bika hua maal bacha rehna chahiye. */
+  const buildVariants = () => {
+    const colours = String(colourInput).split(',').map((x) => x.trim()).filter(Boolean);
+    const sizes   = String(sizeInput).split(',').map((x) => x.trim().toUpperCase()).filter(Boolean);
+
+    if (!colours.length || !sizes.length) {
+      alert('Add at least one colour and one size.');
+      return;
+    }
+
+    const have = new Map((form.variants || []).map((v) => [`${v.colour}|${v.size}`, v]));
+    const out = [];
+
+    for (const c of colours) {
+      for (const z of sizes) {
+        const key = `${c}|${z}`;
+        if (have.has(key)) { out.push(have.get(key)); continue; }
+        out.push({
+          label: `${c} / ${z}`, colour: c, size: z,
+          sku: '', price: Number(form.price) || 0, mrp: '',
+          stock: 0, weightGm: Number(form.weightGm) || 0,
+          isActive: true, reserved: 0, soldCount: 0,
+        });
+      }
+    }
+
+    /* Jo combination ab list mein nahi hai par uska maal bika ya
+       roka hua hai — use chhodte nahi. Admin "On sale" hata kar
+       band kar sakta hai; mitane se hisaab bigad jaata. */
+    for (const [key, v] of have) {
+      if (out.some((o) => `${o.colour}|${o.size}` === key)) continue;
+      if ((Number(v.reserved) || 0) > 0 || (Number(v.soldCount) || 0) > 0) out.push(v);
+    }
+
+    setForm((f) => ({ ...f, variants: out }));
+    setUseVariants(true);
+  };
+
   const save = async () => {
     if (!form.name.trim()) { alert('Please enter a product name'); return; }
 
@@ -117,8 +198,74 @@ export default function ProductForm({ productId }) {
 
   if (loading) return <div style={{ padding: 40, textAlign: 'center', color: '#9ca3af' }}>Loading…</div>;
 
+  /* ── Kism chuni hi nahi? Pehle wahi poocho ──
+
+     ⚠️ Ek hi lamba form sab kismon ke liye dikhane se admin ko
+     aadhe field bekaar lagte hain aur wo galat bhar deta hai
+     (medal ke form mein "Fabric", kapde ke form mein "Shelf
+     life"). Isliye pehla sawaal yahi hai.
+
+     Sirf NAYA product banate waqt. Edit karte waqt kism pehle se
+     pata hoti hai, aur use badalna khatarnak hai — variants aur
+     fields uske saath bandhe hain. */
+  if (!productId && !form.productType) {
+    return (
+      <Card>
+        <Section>What are you adding?</Section>
+        <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 16, lineHeight: 1.6 }}>
+          Pick the product type. The form will then ask only for what that
+          product actually needs.
+        </div>
+        <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
+          {TYPES.map((t) => (
+            <button key={t.key} type="button" onClick={() => set('productType', t.key)}
+              style={{
+                textAlign: 'left', background: '#fff', border: '1.5px solid #e5e7eb',
+                borderRadius: 14, padding: 18, cursor: 'pointer', transition: 'border-color .15s',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#111')}
+              onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#e5e7eb')}>
+              <div style={{ fontSize: 28, marginBottom: 8 }} aria-hidden="true">{t.icon}</div>
+              <div style={{ fontWeight: 800, fontSize: 15, color: '#111' }}>{t.name}</div>
+              <div style={{ fontSize: 12.5, color: '#9ca3af', marginTop: 4, lineHeight: 1.5 }}>{t.hint}</div>
+            </button>
+          ))}
+        </div>
+      </Card>
+    );
+  }
+
+  const T = form.productType || 'other';
+  const typeMeta = TYPES.find((t) => t.key === T) || TYPES[3];
+
   return (
     <>
+      {/* ── Kaunsi kism ── */}
+      <Card>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 24 }} aria-hidden="true">{typeMeta.icon}</span>
+          <div style={{ flex: 1, minWidth: 180 }}>
+            <div style={{ fontWeight: 800, fontSize: 15 }}>{typeMeta.name}</div>
+            <div style={{ fontSize: 12, color: '#9ca3af' }}>{typeMeta.hint}</div>
+          </div>
+          {!productId && (
+            <button type="button" onClick={() => set('productType', '')}
+              style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, padding: '7px 14px', fontWeight: 600, fontSize: 12.5, cursor: 'pointer' }}>
+              Change type
+            </button>
+          )}
+        </div>
+        {productId && (
+          /* ⚠️ Edit par kism badalne ka option jaan-boojh kar nahi.
+             Variants, fields aur category uske saath bandhe hain;
+             beech mein badalne se aadha data bemel ho jaata. */
+          <div style={{ fontSize: 11.5, color: '#9ca3af', marginTop: 10, lineHeight: 1.6 }}>
+            Product type cannot be changed after creation — variants and fields
+            are tied to it. Create a new product instead.
+          </div>
+        )}
+      </Card>
+
       {/* ── Basic ── */}
       <Card>
         <Section>Product details</Section>
@@ -341,7 +488,137 @@ export default function ProductForm({ productId }) {
         </Field>
       </Card>
 
-      {/* ── Khane ki jaankari ── */}
+      {/* ══════════ MEDAL ══════════ */}
+      {T === 'medal' && (
+        <Card>
+          <Section>Medal details</Section>
+          <div style={{ fontSize: 12.5, color: '#9ca3af', marginBottom: 14, lineHeight: 1.6 }}>
+            Whatever you fill here shows up as the specification table on the
+            product page. Leave a field blank and that row simply does not
+            appear — an empty table looks worse than none.
+          </div>
+          <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
+            <Field label="Material" hint="For example: Zinc alloy">
+              <input style={input} value={form.medal?.material || ''}
+                onChange={(e) => setIn('medal', 'material', e.target.value)} />
+            </Field>
+            <Field label="Dimensions" hint="For example: 75 mm">
+              <input style={input} value={form.medal?.dimensions || ''}
+                onChange={(e) => setIn('medal', 'dimensions', e.target.value)} />
+            </Field>
+            <Field label="Finish" hint="For example: Antique gold">
+              <input style={input} value={form.medal?.finish || ''}
+                onChange={(e) => setIn('medal', 'finish', e.target.value)} />
+            </Field>
+          </div>
+          <Field label="Ribbon details">
+            <input style={input} value={form.medal?.ribbonDetails || ''}
+              onChange={(e) => setIn('medal', 'ribbonDetails', e.target.value)} />
+          </Field>
+          <Field label="Packaging">
+            <input style={input} value={form.medal?.packaging || ''}
+              onChange={(e) => setIn('medal', 'packaging', e.target.value)} />
+          </Field>
+        </Card>
+      )}
+
+      {/* ══════════ CLOTHING ══════════ */}
+      {T === 'clothing' && (
+        <>
+          <Card>
+            <Section>Fabric and fit</Section>
+            <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
+              <Field label="Fabric" hint="For example: 100% combed cotton">
+                <input style={input} value={form.clothing?.fabric || ''}
+                  onChange={(e) => setIn('clothing', 'fabric', e.target.value)} />
+              </Field>
+              <Field label="GSM" hint="Fabric weight">
+                <input type="number" style={input} value={form.clothing?.gsm || 0}
+                  onChange={(e) => setIn('clothing', 'gsm', Number(e.target.value) || 0)} />
+              </Field>
+              <Field label="Fit" hint="Regular / Oversized / Slim">
+                <input style={input} value={form.clothing?.fit || ''}
+                  onChange={(e) => setIn('clothing', 'fit', e.target.value)} />
+              </Field>
+            </div>
+            <Field label="Care instructions">
+              <textarea style={{ ...input, minHeight: 70, resize: 'vertical' }}
+                value={form.clothing?.careInstructions || ''}
+                onChange={(e) => setIn('clothing', 'careInstructions', e.target.value)} />
+            </Field>
+            <Field label="Size chart image URL" hint="Optional — a table is built from the rows below if you leave this blank">
+              <input style={input} value={form.clothing?.sizeChartImage || ''}
+                onChange={(e) => setIn('clothing', 'sizeChartImage', e.target.value)} />
+            </Field>
+
+            {/* Size chart rows */}
+            <div style={{ marginTop: 6 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#374151', marginBottom: 8 }}>
+                Size chart (inches)
+              </div>
+              {(form.clothing?.sizeChart || []).map((r, i) => (
+                <div key={i} style={{ display: 'grid', gap: 8, gridTemplateColumns: '1fr 1fr 1fr 1fr auto', marginBottom: 8 }}>
+                  {['size', 'chest', 'length', 'sleeve'].map((k) => (
+                    <input key={k} style={input} placeholder={k[0].toUpperCase() + k.slice(1)} value={r[k] || ''}
+                      onChange={(e) => setIn('clothing', 'sizeChart',
+                        (form.clothing.sizeChart || []).map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} />
+                  ))}
+                  <button type="button"
+                    onClick={() => setIn('clothing', 'sizeChart', (form.clothing.sizeChart || []).filter((_, j) => j !== i))}
+                    style={{ background: '#fee2e2', color: '#991b1b', border: 'none', borderRadius: 8, padding: '0 12px', fontWeight: 700, cursor: 'pointer' }}>
+                    ✕
+                  </button>
+                </div>
+              ))}
+              <button type="button"
+                onClick={() => setIn('clothing', 'sizeChart', [...(form.clothing?.sizeChart || []), { size: '', chest: '', length: '', sleeve: '' }])}
+                style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, padding: '8px 14px', fontWeight: 600, fontSize: 12.5, cursor: 'pointer' }}>
+                + Add a size row
+              </button>
+            </div>
+          </Card>
+
+          {/* ── Colour × size ── */}
+          <Card>
+            <Section>Colours and sizes</Section>
+            <div style={{ fontSize: 12.5, color: '#9ca3af', marginBottom: 14, lineHeight: 1.6 }}>
+              Type the colours and sizes you stock, then press Build. Every
+              combination becomes its own line below with its own stock and SKU.
+              Building again keeps whatever you have already filled in.
+            </div>
+            <div style={{ display: 'grid', gap: 12, gridTemplateColumns: '1fr 1fr auto', alignItems: 'end' }}>
+              <Field label="Colours" hint="Comma separated">
+                <input style={input} value={colourInput} placeholder="Black, White, Navy Blue"
+                  onChange={(e) => setColourInput(e.target.value)} />
+              </Field>
+              <Field label="Sizes" hint="Comma separated">
+                <input style={input} value={sizeInput} placeholder="S, M, L, XL, XXL"
+                  onChange={(e) => setSizeInput(e.target.value)} />
+              </Field>
+              <button type="button" onClick={buildVariants}
+                style={{ background: '#111', color: '#fff', border: 'none', borderRadius: 10, padding: '11px 20px', fontWeight: 700, fontSize: 13, cursor: 'pointer', marginBottom: 14 }}>
+                Build
+              </button>
+            </div>
+            {(form.variants || []).length > 0 && (
+              <div style={{ fontSize: 12.5, color: '#14532d', background: '#f0fdf4', borderRadius: 8, padding: '8px 12px' }}>
+                {form.variants.length} combination{form.variants.length === 1 ? '' : 's'} —
+                set stock for each in the <strong>Pricing &amp; stock</strong> section below.
+              </div>
+            )}
+          </Card>
+        </>
+      )}
+
+      {/* ══════════ KHANE KA SAAMAAN ══════════
+          Sirf food par. Medal ke form mein "Shelf life" aur kapde
+          ke form mein "FSSAI" poochna admin ka waqt khaata hai. */}
+      {/* ⚠️ Yahan DO card hain — "More details" aur neeche "Kanooni".
+          Dono food ke hain, isliye fragment se dono ko lapeta hai.
+          Sirf pehle ko lapetne se legal card bahar reh jaata tha
+          aur JSX hi nahi banta. */}
+      {T === 'food' && (
+      <>
       <Card>
         <Section>More details</Section>
         <Field label="Ingredients">
@@ -393,6 +670,8 @@ export default function ProductForm({ productId }) {
           </div>
         )}
       </Card>
+      </>
+      )}
 
       {/* ── Shipping / return ── */}
       <Card>
